@@ -169,8 +169,8 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;font-size:13px;color:v
         <b>① 貼上篩選測驗成績</b>
         <p class="hint">從測驗結果的 Excel 複製整張表貼上（含標題列最好）。需要：班級、座號、姓名、國語、數學、英語分數；沒考的科目留空。依合格分數判斷通過與否：至少一科沒通過的學生加入名冊（需扶助科目自動勾好），全部通過的不加入；原本扶助中、這次全部通過的改為「已結案」。</p>
         <div class="row" style="margin:6px 0">
-          <div><label for="passLow">一～四年級合格分數</label><input id="passLow" size="4" placeholder="80"></div>
-          <div><label for="passHigh">五、六年級合格分數</label><input id="passHigh" size="4" placeholder="72"></div>
+          <div><label for="passLow">測驗時一～四年級合格分數</label><input id="passLow" size="4" placeholder="80"></div>
+          <div><label for="passHigh">測驗時五、六年級合格分數</label><input id="passHigh" size="4" placeholder="72"></div>
         </div>
         <textarea id="scPaste" placeholder="班級	座號	姓名	國語	數學	英語&#10;103	5	陳小美	85	62&#10;405	12	王小明	90	70	55"></textarea>
         <div class="erow"><button type="button" id="bScore">讀入成績</button></div>
@@ -178,7 +178,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;font-size:13px;color:v
       </div>
       <div>
         <b>② 產生報名表暨家長同意書</b>
-        <p class="hint">上傳你的 Word 範本（用合併列印欄位，例如 «姓名»、«國語文分數»、«國語文通過»、«年級»、«班級»、«座號»），每位學生一份、各自一頁。「適用年級」填<b>名冊上（測驗時）的年級</b>：例如發給升二年級的範本，填 1。</p>
+        <p class="hint">上傳你的 Word 範本（用合併列印欄位，例如 «姓名»、«國語文分數»、«國語文通過»、«年級»、«班級»、«座號»），每位學生一份、各自一頁。「適用年級」填<b>升上的新年級</b>：例如二年級版填 2，就會發給名冊上現在一年級的學生（上傳時會依檔名自動填）。</p>
         <label class="file" style="border:2px solid var(--acc);color:var(--acc);background:#fff"><input type="file" id="tplFile" accept=".docx">上傳 Word 範本</label>
         <div id="tplList" style="margin:8px 0"></div>
         <p id="cnInfo" class="hint"></p>

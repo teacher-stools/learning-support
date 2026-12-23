@@ -73,13 +73,14 @@ $('bScore').addEventListener('click', () => {
 // ---------- 同意書範本 ----------
 const b64 = buf => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const newGrade = s => gradeOfStu(s) + 1; // 測驗在 5～6 月，名冊是舊年級；範本照升上的新年級
 const gradesOf = t => [...new Set(String(t.grades || '').replace(/[^1-6]/g, '').split('').map(Number))];
 function guessGrades(fname) {
   const m = fname.replace(/\d{3}學年度?/, '').match(/([1-6一二三四五六])\s*[~～\-至、]?\s*([1-6一二三四五六])?\s*年級/);
   if (!m) return '';
   const n = x => /\d/.test(x) ? +x : '一二三四五六'.indexOf(x) + 1;
   const a = n(m[1]), b = m[2] ? n(m[2]) : a;
-  let out = ''; for (let g = Math.min(a, b); g <= Math.max(a, b); g++) if (g > 1) out += g - 1; return out; // 檔名是下學年的年級，名冊是測驗時的年級
+  let out = ''; for (let g = Math.min(a, b); g <= Math.max(a, b); g++) out += g; return out; // 檔名的年級＝升上的新年級
 }
 function renderConsent() {
   const box = $('tplList'); if (!box) return;
@@ -89,7 +90,7 @@ function renderConsent() {
     <button type="button" class="x" data-tdel="${t.id}">移除</button></div>`).join('') || '<p class="hint">還沒有範本。請上傳 Word 範本（.docx）。</p>';
   const tg = Object.values(state.students).filter(s => s.status === 'active' && failedSubj(s).length);
   const byT = new Map(), none = [];
-  for (const s of tg) { const t = state.templates.find(x => gradesOf(x).includes(gradeOfStu(s))); if (t) byT.set(t, (byT.get(t) || 0) + 1); else none.push(`${s.cls} ${s.name}`); }
+  for (const s of tg) { const t = state.templates.find(x => gradesOf(x).includes(newGrade(s))); if (t) byT.set(t, (byT.get(t) || 0) + 1); else none.push(`${s.cls} ${s.name}`); }
   const noScore = Object.values(state.students).filter(s => s.status === 'active' && !Object.keys(scoreInfo(s)).length).length;
   $('cnInfo').innerHTML = `會產生 <b>${tg.length}</b> 份（扶助中、至少一科沒通過）` + [...byT].map(([t, n]) => `<br>・${esc(t.name)}：${n} 份`).join('')
     + (none.length ? `<br><span class="warnc">・沒有適用範本（請設定適用年級）：${esc(none.slice(0, 8).join('、'))}${none.length > 8 ? ` 等 ${none.length} 位` : ''}</span>` : '')
@@ -117,7 +118,7 @@ const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 function fieldValues(s) {
   const g = gradeOfStu(s), k = +String(s.cls).slice(1), info = scoreInfo(s), v = {};
   v['姓名'] = s.name; v['年級'] = GRADE[g - 1] || ''; v['班級'] = KLASS[k - 1] || ''; v['座號'] = s.seat || '';
-  v['班級名稱'] = classLabel(s.cls) || s.cls; v['合格分數'] = String(passLine(g));
+  v['班級名稱'] = classLabel(s.cls) || s.cls; v['新年級'] = GRADE[g] || ''; v['合格分數'] = String(passLine(g));
   for (const [key, label] of SC) {
     const x = info[key];
     const sc = x ? String(x.score) : '—', ps = x ? (x.pass ? '通過' : '未通過') : '（未施測）';
@@ -216,7 +217,7 @@ async function makeConsent() {
   if (!(state.templates || []).length) throw new Error('請先上傳同意書範本');
   let n = 0; const unknown = new Set();
   for (const t of state.templates) {
-    const list = tg.filter(s => gradesOf(t).includes(gradeOfStu(s)));
+    const list = tg.filter(s => gradesOf(t).includes(newGrade(s)));
     if (!list.length) continue;
     const r = await fillTemplate(t, list);
     r.unknown.forEach(x => unknown.add(x));
