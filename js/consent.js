@@ -37,11 +37,13 @@ function scoreCols(h) {
   SC.forEach(([k]) => { m[k] = h.findIndex(x => RE[k].test(x) && !/通過|結果|等第/.test(x)); });
   return m.name >= 0 ? m : null;
 }
-$('bScore').addEventListener('click', () => {
+$('bScore').addEventListener('click', () => readScores());
+function readScores() {
   let tested = 0, add = 0, upd = 0, passAll = 0, closed = 0, map = null; const bad = [];
   for (const line of $('scPaste').value.split('\n')) {
     if (!line.trim()) continue;
     const c = line.includes('\t') ? line.split('\t').map(x => x.trim()) : line.trim().split(/\s+/);
+    if (c.filter(Boolean).length < 2) continue; // 標題列、空白列
     if (c.some(x => /姓名/.test(x))) { map = scoreCols(c); continue; }
     let cls, seat, name, sc;
     if (map) {
@@ -68,7 +70,7 @@ $('bScore').addEventListener('click', () => {
   persist(); renderRoster(); renderEditor(); refresh(); renderConsent();
   $('scMsg').textContent = `讀到 ${tested} 位：新增 ${add} 位、更新 ${upd} 位` + (passAll ? `；${passAll} 位全部通過（不加入名冊）` : '') + (closed ? `；${closed} 位原本扶助中、這次全部通過 → 已結案` : '') + (bad.length ? `；看不懂 ${bad.length} 行：${bad.slice(0, 3).join(' / ')}` : '');
   if (!bad.length) $('scPaste').value = '';
-});
+}
 
 // ---------- 同意書範本 ----------
 const b64 = buf => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
@@ -228,3 +230,71 @@ async function makeConsent() {
   if (unknown.size) $('cnMsg').textContent = `提醒：範本裡有工具不認得的欄位，已保留原樣：${[...unknown].join('、')}`;
   return n;
 }
+
+// ---------- 上傳 Excel／CSV：讀成一行一筆（欄位用 Tab 分隔），放進對應的貼上框再執行 ----------
+async function fileLines(f) {
+  if (/\.xls$/i.test(f.name)) throw new Error('舊版 .xls 讀不了，請在 Excel「另存新檔」選 .xlsx 再上傳');
+  if (/\.(csv|txt)$/i.test(f.name)) {
+    let t = new TextDecoder('utf-8').decode(await f.arrayBuffer());
+    if (t.includes('\uFFFD')) t = new TextDecoder('big5').decode(await f.arrayBuffer());
+    return t.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.includes('\t') ? l : l.split(',').map(x => x.replace(/^"|"$/g, '').trim()).join('\t'));
+  }
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await f.arrayBuffer());
+  const sheets = wb.worksheets.filter(ws => ws.state !== 'hidden');
+  const rowsOf = ws => { const out = []; ws.eachRow(r => { const v = []; for (let i = 1; i <= r.cellCount; i++) { const c = r.getCell(i); v.push(String(c.text ?? '').replace(/\s+/g, ' ').trim()); } if (v.some(Boolean)) out.push(v.join('\t')); }); return out; };
+  const withHead = sheets.filter(ws => rowsOf(ws).slice(0, 10).some(l => /姓名/.test(l)));
+  return (withHead.length ? withHead : sheets.slice(0, 1)).flatMap(rowsOf);
+}
+for (const [fid, ta, btn, msg] of [['scFile', 'scPaste', 'bScore', 'scMsg'], ['rpFile', 'rPaste', 'bRPaste', 'rpMsg'], ['ncFile', 'ncPaste', 'bNewCls', 'ncMsg'], ['telFile', 'telPaste', 'bTel', 'telMsg']]) {
+  const el = $(fid); if (!el) continue;
+  el.addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const lines = await fileLines(f);
+      if (!lines.length) throw new Error('檔案裡沒有資料');
+      $(ta).value = lines.join('\n'); $(btn).click();
+      $(msg).textContent = `「${f.name}」${$(msg).textContent}`;
+    } catch (err) { console.error(err); $(msg).textContent = '讀取失敗：' + err.message; }
+  });
+}
+
+// ---------- 升年級後：整批更新新班級（重新編班的年級） ----------
+$('bNewCls').addEventListener('click', () => {
+  let map = null, upd = 0, same = 0; const miss = [], dup = [], bad = [];
+  const pool = Object.values(state.students).filter(s => s.status !== 'grad');
+  for (const line of $('ncPaste').value.split('\n')) {
+    if (!line.trim()) continue;
+    const c = line.includes('\t') ? line.split('\t').map(x => x.trim()) : line.trim().split(/\s+/);
+    if (c.filter(Boolean).length < 2) continue; // 標題列、空白列
+    if (c.some(x => /姓名/.test(x))) {
+      const f = re => c.findIndex(x => re.test(x));
+      map = { nw: f(/新班|編班後|^班級$|^班別$/), old: f(/原班|舊班|原就讀|編班前/), seat: f(/新座號|^座號$|座號/), name: f(/姓名/) };
+      if (map.nw < 0) map = null; continue;
+    }
+    let nw, old = '', seat = '', name;
+    if (map) { nw = toCls(c[map.nw]); old = map.old >= 0 ? toCls(c[map.old]) : ''; seat = map.seat >= 0 ? c[map.seat] : ''; name = c[map.name]; }
+    else {
+      const cl = c.map(toCls), idx = cl.map((x, i) => x ? i : -1).filter(i => i >= 0);
+      if (idx.length >= 2) { old = cl[idx[0]]; nw = cl[idx[1]]; } else nw = cl[idx[0]] || '';
+      name = c.find((x, i) => !idx.includes(i) && x && !/^\d+$/.test(x));
+      seat = c.find((x, i) => !idx.includes(i) && /^\d{1,2}$/.test(x)) || '';
+    }
+    name = String(name ?? '').trim(); seat = String(seat ?? '').replace(/\D/g, '');
+    if (!nw || !name) { bad.push(line.trim()); continue; }
+    let cand = pool.filter(s => s.name === name);
+    if (old) { const o = cand.filter(s => s.cls === old || s.cls === String(+old + 100)); if (o.length) cand = o; }
+    if (cand.length > 1) { const r = cand.filter(s => s.recheck); if (r.length) cand = r; }
+    if (cand.length > 1) { const g = cand.filter(s => gradeOfStu(s) === +nw[0]); if (g.length) cand = g; }
+    if (!cand.length) { miss.push(name); continue; }
+    if (cand.length > 1) { dup.push(`${name}（${cand.map(s => s.cls).join('、')}）`); continue; }
+    const s = cand[0];
+    if (s.cls === nw && !s.recheck) same++; else upd++;
+    s.cls = nw; if (seat) s.seat = seat; delete s.recheck;
+  }
+  persist(); renderRoster(); renderEditor(); refresh();
+  const left = pool.filter(s => s.recheck).length;
+  $('ncMsg').textContent = `已更新 ${upd} 位的新班級` + (same ? `，${same} 位沒變` : '') + (miss.length ? `；名單上 ${miss.length} 位不在個案名冊（不用處理）` : '')
+    + (dup.length ? `；同名無法判斷，請手動改：${dup.join('、')}` : '') + (bad.length ? `；看不懂 ${bad.length} 行：${bad.slice(0, 3).join(' / ')}` : '')
+    + (left ? `。還有 ${left} 位黃色標示沒更新到，請在下方名冊手動改。` : '。重新編班的學生都更新好了。');
+  if (!bad.length && !dup.length) $('ncPaste').value = '';
+});

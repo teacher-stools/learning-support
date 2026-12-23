@@ -93,6 +93,7 @@ tr.recheck td{background:#fff6d6}.warnc{color:#8a5a00}
 .pi.dim{opacity:.65}.pi .sub{width:100%;font-size:12px}
 .pi:has(input:checked){border-color:var(--acc);background:var(--accbg);opacity:1}
 .nowrap{white-space:nowrap}
+.upl{border:2px solid var(--acc);color:var(--acc);background:#fff;margin-right:8px}
 .tpl .inl input{width:70px;height:auto;padding:4px 8px}
 .tpl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:6px}
 .tel{border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin-bottom:16px}
@@ -167,19 +168,19 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;font-size:13px;color:v
     <div class="grid">
       <div>
         <b>① 貼上篩選測驗成績</b>
-        <p class="hint">從測驗結果的 Excel 複製整張表貼上（含標題列最好）。需要：班級、座號、姓名、國語、數學、英語分數；沒考的科目留空。依合格分數判斷通過與否：至少一科沒通過的學生加入名冊（需扶助科目自動勾好），全部通過的不加入；原本扶助中、這次全部通過的改為「已結案」。</p>
+        <p class="hint">直接上傳測驗結果的 Excel（.xlsx 或 .csv），或複製整張表貼上（含標題列最好）。需要：班級、座號、姓名、國語、數學、英語分數；沒考的科目留空。依合格分數判斷通過與否：至少一科沒通過的學生加入名冊（需扶助科目自動勾好），全部通過的不加入；原本扶助中、這次全部通過的改為「已結案」。</p>
         <div class="row" style="margin:6px 0">
           <div><label for="passLow">測驗時一～四年級合格分數</label><input id="passLow" size="4" placeholder="80"></div>
           <div><label for="passHigh">測驗時五、六年級合格分數</label><input id="passHigh" size="4" placeholder="72"></div>
         </div>
         <textarea id="scPaste" placeholder="班級	座號	姓名	國語	數學	英語&#10;103	5	陳小美	85	62&#10;405	12	王小明	90	70	55"></textarea>
-        <div class="erow"><button type="button" id="bScore">讀入成績</button></div>
+        <div class="erow"><label class="file upl"><input type="file" id="scFile" accept=".xlsx,.csv">上傳 Excel</label><button type="button" id="bScore">讀入貼上的成績</button></div>
         <span id="scMsg" class="msg"></span>
       </div>
       <div>
         <b>② 產生報名表暨家長同意書</b>
         <p class="hint">上傳你的 Word 範本（用合併列印欄位，例如 «姓名»、«國語文分數»、«國語文通過»、«年級»、«班級»、«座號»），每位學生一份、各自一頁。「適用年級」填<b>升上的新年級</b>：例如二年級版填 2，就會發給名冊上現在一年級的學生（上傳時會依檔名自動填）。</p>
-        <label class="file" style="border:2px solid var(--acc);color:var(--acc);background:#fff"><input type="file" id="tplFile" accept=".docx">上傳 Word 範本</label>
+        <label class="file upl"><input type="file" id="tplFile" accept=".docx">上傳 Word 範本</label>
         <div id="tplList" style="margin:8px 0"></div>
         <p id="cnInfo" class="hint"></p>
         <div class="erow"><button type="button" id="bConsent">下載同意書</button></div>
@@ -196,7 +197,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;font-size:13px;color:v
       <fieldset class="days"><legend>這份名單是哪一科沒通過？</legend>
         <label><input type="checkbox" id="rp_國"> 國語</label><label><input type="checkbox" id="rp_數"> 數學</label><label><input type="checkbox" id="rp_英"> 英語</label></fieldset>
       <label class="inl" style="margin-top:8px"><input type="checkbox" id="rpPass"> 名單上有的年級中，沒在名單裡、原本這科需扶助的學生 → 標為這科已通過</label>
-      <div class="erow"><button type="button" id="bRPaste">加入名冊</button></div>
+      <div class="erow"><label class="file upl"><input type="file" id="rpFile" accept=".xlsx,.csv">上傳 Excel</label><button type="button" id="bRPaste">加入名冊</button></div>
       <span id="rpMsg" class="msg"></span>
     </details>
     <div class="tel">
@@ -204,6 +205,12 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;font-size:13px;color:v
       <p class="hint">每學年開始時按一次：班級 +100（203 → 303），六年級改為已畢業。重新編班的年級會標示出來，提醒你更新新班級。</p>
       <div class="row" style="margin:8px 0"><div><label for="reshuffle">會重新編班的年級</label><input id="reshuffle" size="6" placeholder="35"></div><button type="button" class="ghost" id="bPromote">升年級</button></div>
       <span id="rMsg" class="msg"></span>
+      <div style="margin-top:12px"><b>升年級後：更新新班級</b>
+        <p class="hint">拿到學校的新編班名單後，直接上傳或貼上（要有姓名、新班級；有原班級、座號更好）。會依姓名（和原班級）找到名冊裡的學生，改成新班級並清掉黃色標示。名單上不在個案名冊的學生會略過。</p>
+        <textarea id="ncPaste" placeholder="原班級	新班級	座號	姓名&#10;203	302	5	陳小美"></textarea>
+        <div class="erow"><label class="file upl"><input type="file" id="ncFile" accept=".xlsx,.csv">上傳 Excel</label><button type="button" id="bNewCls">更新新班級</button></div>
+        <span id="ncMsg" class="msg"></span>
+      </div>
     </div>
   </div>
   <details id="telBox" class="tel" style="margin-top:16px">
@@ -216,7 +223,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;font-size:13px;color:v
       <div>
         <label for="telPaste">② 把補好的資料貼回這裡：班級、姓名、父電話、母電話（一行一位）</label>
         <textarea id="telPaste" placeholder="302	李小華	0912000333	0933000444"></textarea>
-        <button type="button" id="bTel">更新電話</button> <span id="telMsg" class="msg"></span>
+        <label class="file upl"><input type="file" id="telFile" accept=".xlsx,.csv">上傳 Excel</label> <button type="button" id="bTel">更新電話</button> <span id="telMsg" class="msg"></span>
       </div>
     </div>
     <p class="hint">也可以直接貼上任何含「班級、姓名、電話」的名單（例如校務系統匯出的），會依班級＋姓名找到學生並更新電話；不在任何班的學生會略過，不會新增。</p>
