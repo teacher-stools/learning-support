@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>學習扶助開班系統</title>
+<meta name="description" content="國小學習扶助開班工具：個案名冊、開班排學生，產生點名單、開課通知單、教師簽到表、導師通知單。資料只在瀏覽器處理。">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#1b1b1b;--mut:#666;--line:#ddd;--acc:#1f6f5c;--accbg:#e8f3ef;--warn:#9a3b00;--warnbg:#fff4e8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
+header{background:var(--acc);color:#fff;padding:22px 20px 0}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:32px;line-height:1.1;margin:0 0 6px}
+header p{margin:0 0 14px;opacity:.9}
+.io{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:12px}
+.io button,.io .file{background:#fff;color:var(--acc)}
+.io .ghost{background:transparent;color:#fff;border:1px solid #ffffff88}
+.file{font-size:16px;font-weight:700;border-radius:8px;padding:10px 18px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.file:focus-within{outline:3px solid #fff}
+.bk{font-size:14px;margin:0;padding:6px 10px;border-radius:6px;background:#ffffff22}
+.bk.due{background:#ffe9c7;color:#6b3a00;font-weight:600}
+#ioMsg{font-size:14px;width:100%;margin:0}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{background:transparent;color:#fff;border-radius:8px 8px 0 0;font-weight:600;padding:10px 16px;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--bg);color:var(--acc)}
+main{padding:8px 20px 60px}
+section{padding:18px 0}
+h2{font-size:20px;margin:0 0 12px}
+h3{font-size:17px;margin:18px 0 8px}
+label{display:block;font-size:14px;color:var(--mut)}
+input,select,textarea{font:inherit;font-size:16px;border:1px solid #bbb;border-radius:6px;padding:8px 10px;color:var(--ink);background:#fff;max-width:100%}
+input:focus,select:focus,textarea:focus,button:focus,summary:focus{outline:3px solid #8cc4b4;outline-offset:1px}
+textarea{width:100%;min-height:110px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-bottom:16px}
+.hint{font-size:14px;color:var(--mut);margin:4px 0 0}
+button{font:inherit;font-weight:700;background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 18px;min-height:44px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+button.ghost{background:#fff;color:var(--acc);border:1px solid var(--acc)}
+button.danger{color:#a32020;border-color:#a32020}
+.msg{display:block;font-size:14px;margin-top:8px;color:var(--acc)}
+/* 開班 */
+.cls{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:820px){.cls{grid-template-columns:1fr}}
+.side{border:1px solid var(--line);border-radius:10px;padding:10px;position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}
+@media(max-width:820px){.side{position:static;max-height:none}}
+#cnt{font-size:13px;color:var(--mut);margin:0 4px 8px}
+#clist{display:grid;gap:4px;margin-bottom:10px}
+.ci{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid transparent;font-weight:400;padding:8px 10px;min-height:44px}
+.ci b{display:block}.ci span{font-size:13px;color:var(--mut)}
+.ci.on{background:var(--accbg);border-color:var(--acc)}
+.ci:hover{background:#f3f7f5}
+#bAdd{width:100%}
+#editor{border:1px solid var(--line);border-radius:10px;padding:16px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.fields input{width:100%}
+.days{border:0;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.days legend{font-size:14px;color:var(--mut);padding:0;margin-bottom:4px}
+.days label{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:16px;border:1px solid #bbb;border-radius:6px;padding:6px 12px;min-height:44px;cursor:pointer}
+.days input{width:20px;height:20px}
+.days label:has(input:checked){background:var(--accbg);border-color:var(--acc)}
+details.more{margin-top:12px}
+summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:15px;min-height:32px}
+.erow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600;white-space:nowrap}
+table.stu input{padding:6px 8px;width:100%}
+.addrow td{background:var(--accbg)}
+.x{background:transparent;color:#a32020;font-weight:600;padding:6px 8px;min-height:38px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:14px}
+.copyfrom select{width:100%}
+.sub{font-size:13px;color:var(--mut);white-space:normal}
+.scroll{overflow-x:auto}
+/* 檢查 */
+#stats{margin-bottom:10px}
+#warn ul{margin:6px 0 0;padding-left:20px}
+#warn{background:var(--warnbg);border-radius:8px;padding:2px 16px 10px;color:var(--warn);margin-bottom:16px}
+#warn h3{margin:10px 0 0;font-size:16px}
+#warn .ok{color:var(--acc)}
+.inl{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+.inl input{width:20px;height:20px;flex:none}
+.subjs{white-space:nowrap}.subjs label{display:inline-flex;align-items:center;gap:3px;margin-right:6px;color:var(--ink);font-size:15px}
+.subjs input{width:18px;height:18px}
+tr.recheck td{background:#fff6d6}.warnc{color:#8a5a00}
+.pick{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:14px;background:#fafcfb}
+.phead{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:8px}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px;max-height:320px;overflow:auto}
+.pi{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--ink);font-size:15px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;min-height:40px}
+.pi input{width:18px;height:18px}
+.pi.dim{opacity:.65}.pi .sub{width:100%;font-size:12px}
+.pi:has(input:checked){border-color:var(--acc);background:var(--accbg);opacity:1}
+.nowrap{white-space:nowrap}
+.tpl .inl input{width:70px;height:auto;padding:4px 8px}
+.tpl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:6px}
+.tel{border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin-bottom:16px}
+.tel[open] summary{margin-bottom:10px}
+.tel textarea{min-height:160px;font-size:15px}
+#sessions td{white-space:nowrap}
+#sessions td input[type=number]{width:72px;padding:4px 6px}
+#sessions td input[type=checkbox]{width:20px;height:20px}
+.num{text-align:right}
+.part{min-height:36px;display:flex;align-items:center}
+.part+.part{margin-top:4px}
+#total{font-weight:700;margin-top:10px;text-align:right}
+.outs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:14px}
+.out{border:1px solid var(--line);border-radius:10px;padding:16px}
+.out h3{margin:0 0 4px;font-size:18px}
+.out p{margin:0 0 12px;font-size:14px;color:var(--mut)}
+body:not(.loaded) .needs{opacity:.4;pointer-events:none}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>學習扶助開班系統</h1>
+  <p>開班、排學生，一次產出點名單、開課通知單、教師簽到表、導師通知單。資料只存在這台電腦，不會上傳。</p>
+  <div class="io">
+    <button type="button" id="bExport">匯出備份</button>
+    <label class="file">匯入備份／點名單<input type="file" id="importFile" accept=".json,.xlsx"></label>
+    <button type="button" class="ghost" id="bNewSem">開始新學期</button>
+    <button type="button" class="ghost" id="bClear">清除這台電腦的資料</button>
+    <p id="bkNote" class="bk"></p>
+    <p id="ioMsg" aria-live="polite"></p>
+  </div>
+  <nav role="tablist">
+    <button type="button" role="tab" id="t_set" data-tab="set">1 學期設定</button>
+    <button type="button" role="tab" id="t_stu" data-tab="stu">2 個案名冊</button>
+    <button type="button" role="tab" id="t_cls" data-tab="cls">3 開班</button>
+    <button type="button" role="tab" id="t_chk" data-tab="chk">4 檢查與鐘點<span id="tabWarn"></span></button>
+    <button type="button" role="tab" id="t_out" data-tab="out">5 下載</button>
+  </nav>
+</div></header>
+<main class="wrap">
+<section id="p_set">
+  <h2>學期設定</h2>
+  <div class="row">
+    <div><label for="school">學校名稱</label><input id="school" size="14" placeholder="○○縣○○國小"></div>
+    <div><label for="year">學年度</label><input id="year" size="4" placeholder="115"></div>
+    <div><label for="sem">學期（一／二）</label><input id="sem" size="3" placeholder="二"></div>
+    <div><label for="start">學期開始日</label><input id="start" size="10" placeholder="116.02.22"></div>
+    <div><label for="end">學期結束日</label><input id="end" size="10" placeholder="116.05.28"></div>
+  </div>
+  <p class="hint" style="margin:-8px 0 16px">每班會從開始日之後的第一個上課日，排到結束日之前的最後一個上課日。</p>
+  <div class="grid">
+    <div>
+      <label for="holidays">放假、不上課的日期（一行一天，後面可加說明）</label>
+      <textarea id="holidays" placeholder="116.03.01 和平紀念日補假&#10;116.04.05 清明節"></textarea>
+      <p class="hint">簽到表會自動跳過這些日期。</p>
+    </div>
+    <div>
+      <label for="notice">開課通知單的注意事項</label>
+      <textarea id="notice"></textarea>
+      <label for="sort" style="margin-top:10px">開課通知單排序</label>
+      <select id="sort"><option value="home">依學生原班（方便交給導師發）</option><option value="course">依開課班（方便交給授課教師發）</option><option value="subject">依科目（國語、數學、英語分開，每科從新的一頁開始）</option></select>
+    </div>
+  </div>
+</section>
+
+<section id="p_stu" hidden>
+  <h2>個案學生名冊</h2>
+  <p class="hint" style="margin:-6px 0 14px">名冊會一直保留（跨學期、跨學年），開班時直接勾選。學生通過了就把狀態改成「已結案」，資料不會消失。</p>
+  <details id="cnBox" class="tel" open>
+    <summary>測驗成績與報名同意書（每年 5～6 月）</summary>
+    <div class="grid">
+      <div>
+        <b>① 貼上篩選測驗成績</b>
+        <p class="hint">從測驗結果的 Excel 複製整張表貼上（含標題列最好）。需要：班級、座號、姓名、國語、數學、英語分數；沒考的科目留空。依合格分數判斷通過與否：至少一科沒通過的學生加入名冊（需扶助科目自動勾好），全部通過的不加入；原本扶助中、這次全部通過的改為「已結案」。</p>
+        <div class="row" style="margin:6px 0">
+          <div><label for="passLow">一～四年級合格分數</label><input id="passLow" size="4" placeholder="80"></div>
+          <div><label for="passHigh">五、六年級合格分數</label><input id="passHigh" size="4" placeholder="72"></div>
+        </div>
+        <textarea id="scPaste" placeholder="班級	座號	姓名	國語	數學	英語&#10;103	5	陳小美	85	62&#10;405	12	王小明	90	70	55"></textarea>
+        <div class="erow"><button type="button" id="bScore">讀入成績</button></div>
+        <span id="scMsg" class="msg"></span>
+      </div>
+      <div>
+        <b>② 產生報名表暨家長同意書</b>
+        <p class="hint">上傳你的 Word 範本（用合併列印欄位，例如 «姓名»、«國語文分數»、«國語文通過»、«年級»、«班級»、«座號»），每位學生一份、各自一頁。「適用年級」填<b>名冊上（測驗時）的年級</b>：例如發給升二年級的範本，填 1。</p>
+        <label class="file" style="border:2px solid var(--acc);color:var(--acc);background:#fff"><input type="file" id="tplFile" accept=".docx">上傳 Word 範本</label>
+        <div id="tplList" style="margin:8px 0"></div>
+        <p id="cnInfo" class="hint"></p>
+        <div class="erow"><button type="button" id="bConsent">下載同意書</button></div>
+        <span id="cnMsg" class="msg"></span>
+        <p class="hint" style="margin-top:10px"><b>③ 收回後</b>：在下方名冊的「同意書回條」欄選願意／只能早修／不參加，並依家長勾的科目調整「需扶助」。選「不參加」的學生開班時不會列出。</p>
+      </div>
+    </div>
+  </details>
+  <div class="grid">
+    <details class="tel">
+      <summary>整批貼上沒通過的名單（只有名單、沒有分數時）</summary>
+      <p class="hint">從 Excel 或測驗結果複製「班級、姓名」貼上，一行一位；有電話、備註也可以一起貼。已在名冊的學生會更新，不會重複。</p>
+      <textarea id="rPaste" placeholder="203	陳小美	0912000111	0933000222"></textarea>
+      <fieldset class="days"><legend>這份名單是哪一科沒通過？</legend>
+        <label><input type="checkbox" id="rp_國"> 國語</label><label><input type="checkbox" id="rp_數"> 數學</label><label><input type="checkbox" id="rp_英"> 英語</label></fieldset>
+      <label class="inl" style="margin-top:8px"><input type="checkbox" id="rpPass"> 名單上有的年級中，沒在名單裡、原本這科需扶助的學生 → 標為這科已通過</label>
+      <div class="erow"><button type="button" id="bRPaste">加入名冊</button></div>
+      <span id="rpMsg" class="msg"></span>
+    </details>
+    <div class="tel">
+      <b>新學年：升年級</b>
+      <p class="hint">每學年開始時按一次：班級 +100（203 → 303），六年級改為已畢業。重新編班的年級會標示出來，提醒你更新新班級。</p>
+      <div class="row" style="margin:8px 0"><div><label for="reshuffle">會重新編班的年級</label><input id="reshuffle" size="6" placeholder="35"></div><button type="button" class="ghost" id="bPromote">升年級</button></div>
+      <span id="rMsg" class="msg"></span>
+    </div>
+  </div>
+  <details id="telBox" class="tel" style="margin-top:16px">
+    <summary>批次補家長電話<span id="telCnt"></span></summary>
+    <div class="grid">
+      <div>
+        <label for="telMissing">① 還沒有電話的學生（全選複製，貼到 Excel 補好電話）</label>
+        <textarea id="telMissing" readonly></textarea>
+      </div>
+      <div>
+        <label for="telPaste">② 把補好的資料貼回這裡：班級、姓名、父電話、母電話（一行一位）</label>
+        <textarea id="telPaste" placeholder="302	李小華	0912000333	0933000444"></textarea>
+        <button type="button" id="bTel">更新電話</button> <span id="telMsg" class="msg"></span>
+      </div>
+    </div>
+    <p class="hint">也可以直接貼上任何含「班級、姓名、電話」的名單（例如校務系統匯出的），會依班級＋姓名找到學生並更新電話；不在任何班的學生會略過，不會新增。</p>
+  </details>
+  <div class="row" style="margin:16px 0 8px">
+    <div><label for="rfG">年級</label><select id="rfG"><option value="">全部</option><option value="1">一年級</option><option value="2">二年級</option><option value="3">三年級</option><option value="4">四年級</option><option value="5">五年級</option><option value="6">六年級</option></select></div>
+    <div><label for="rfS">需扶助科目</label><select id="rfS"><option value="">全部</option><option value="國">國語</option><option value="數">數學</option><option value="英">英語</option><option value="-">未標記</option></select></div>
+    <div><label for="rfSt">狀態</label><select id="rfSt"><option value="active" selected>扶助中</option><option value="closed">已結案</option><option value="grad">已畢業</option><option value="">全部</option></select></div>
+    <div><label for="rfW">同意書回條</label><select id="rfW"><option value="">全部</option><option value="-">未回收</option><option value="yes">願意</option><option value="morning">只能早修</option><option value="no">不參加</option></select></div>
+    <div><label for="rfQ">搜尋</label><input id="rfQ" size="10" placeholder="姓名或班級"></div>
+  </div>
+  <p id="rStats" class="hint"></p>
+  <div class="scroll"><table id="roster" class="stu">
+    <thead><tr><th>班級</th><th>座號</th><th>姓名</th><th>父電話</th><th>母電話</th><th>需扶助</th><th>測驗成績</th><th>同意書回條</th><th>狀態</th><th>備註</th><th>本學期參加</th><th></th></tr></thead>
+    <tbody></tbody></table></div>
+</section>
+
+<section id="p_cls" hidden>
+  <div class="cls">
+    <div class="side">
+      <p id="cnt"></p>
+      <div id="clist"></div>
+      <button type="button" id="bAdd">＋ 新增一班</button>
+    </div>
+    <div id="editor"></div>
+  </div>
+  <datalist id="stuList"></datalist>
+</section>
+
+<section id="p_chk" hidden>
+  <h2>檢查與鐘點</h2>
+  <div id="stats"></div>
+  <div id="warn"></div>
+
+  <p class="hint" style="margin:0 0 10px">節數預設為「上課分鐘 ÷ 40」；鐘點預設 16:00 以後 486 元、其他 405 元，可以直接修改。跨過 16:00 的課（例如 15:10~16:40）會自動拆成兩個時段。取消勾選的不產生簽到表。</p>
+  <div class="scroll">
+    <table id="sessions">
+      <thead><tr><th>簽到表</th><th>班級</th><th>星期</th><th>教師</th><th>教室</th><th>時間</th><th>人數</th><th>次數</th><th>節數</th><th>鐘點/節</th><th>小計</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div id="total"></div>
+</section>
+
+<section id="p_out" hidden>
+  <h2>下載</h2>
+  <p class="hint">下載前建議先看一下第 4 步有沒有待檢查的項目。</p>
+  <div class="outs needs">
+    <div class="out"><h3>學生點名單</h3><p>Excel 檔，開班一覽表（依年級、依星期）＋每班一頁點名單，含家長電話。</p><button id="bRoll">下載點名單</button><span class="msg"></span></div>
+    <div class="out"><h3>開課通知單</h3><p>Word 檔，每人一張、每頁 4 張，裁開發給學生。</p><button id="bNotice">下載開課通知單</button><span class="msg"></span></div>
+    <div class="out"><h3>教師簽到表</h3><p>Excel 檔，總名單＋每班每個上課日一頁，含鐘點費小計。</p><button id="bSign">下載教師簽到表</button><span class="msg"></span></div>
+    <div class="out"><h3>導師通知單</h3><p>Word 檔，每個原班一頁，列出班上參加的學生與上課時間。</p><button id="bHome">下載導師通知單</button><span class="msg"></span></div>
+  </div>
+</section>
+</main>
+<footer>用法：備份檔請存在自己的雲端硬碟。換電腦時打開這個網頁，按「匯入備份／點名單」選最新的備份檔；做完記得「匯出備份」存回雲端硬碟。在共用電腦用完，請按「清除這台電腦的資料」。所有資料只在你的瀏覽器裡處理，不會上傳。</footer>
+<script src="vendor/exceljs/exceljs.min.js"></script>
+<script src="vendor/docx/docx.iife.js"></script>
+<script src="vendor/jszip/jszip.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/outputs.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/roster.js"></script>
+<script src="js/consent.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
