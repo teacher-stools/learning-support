@@ -112,6 +112,22 @@ tr.recheck td{background:#fff6d6}.warnc{color:#8a5a00}
 .out p{margin:0 0 12px;font-size:14px;color:var(--mut)}
 body:not(.loaded) .needs{opacity:.4;pointer-events:none}
 footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;font-size:13px;color:var(--mut)}
+
+#pv{width:min(1100px,96vw);height:92vh;padding:0;border:none;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#pv[open]{display:flex;flex-direction:column}
+#pv::backdrop{background:rgba(0,0,0,.45)}
+.pvhead{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.pvsp{flex:1}
+.pvtabs{display:flex;gap:4px;padding:6px 16px 0;overflow-x:auto;flex:none}
+.pvtabs:empty{display:none}
+.pvtabs button{flex:none;font-size:14px;padding:4px 10px;min-height:32px;white-space:nowrap;background:#eef4f2;color:var(--ink);border:1px solid var(--line);font-weight:400}
+.pvtabs button[aria-selected=true]{background:var(--acc);color:#fff}
+#pvBody{flex:1;overflow:auto;background:#e8e8e8;padding:14px}
+#pvBody .docx-wrapper{background:#e8e8e8;padding:0}
+.xs{background:#fff;border-collapse:collapse;table-layout:fixed;margin:0 auto;font-family:"標楷體","DFKai-SB","BiauKai",serif;color:#000}
+.xs td{border:1px solid #e3e3e3;padding:1px 4px;overflow:hidden;white-space:pre-wrap;word-break:break-all;line-height:1.25}
+.xs td.b{border:1px solid #000}
+.pvb{margin-right:6px}
 </style>
 </head>
 <body>
@@ -183,7 +199,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;font-size:13px;color:v
         <label class="file upl"><input type="file" id="tplFile" accept=".docx">上傳 Word 範本</label>
         <div id="tplList" style="margin:8px 0"></div>
         <p id="cnInfo" class="hint"></p>
-        <div class="erow"><button type="button" id="bConsent">下載同意書</button></div>
+        <div class="erow"><button type="button" class="ghost pvb" data-pv="bConsent">預覽</button><button type="button" id="bConsent">下載同意書</button></div>
         <span id="cnMsg" class="msg"></span>
         <p class="hint" style="margin-top:10px"><b>③ 收回後</b>：在下方名冊的「同意書回條」欄選願意／只能早修／不參加，並依家長勾的科目調整「需扶助」。選「不參加」的學生開班時不會列出。</p>
       </div>
@@ -272,22 +288,33 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;font-size:13px;color:v
   <h2>下載</h2>
   <p class="hint">下載前建議先看一下第 4 步有沒有待檢查的項目。</p>
   <div class="outs needs">
-    <div class="out"><h3>學生點名單</h3><p>Excel 檔，開班一覽表（依年級、依星期）＋每班一頁點名單，含家長電話。</p><button id="bRoll">下載點名單</button><span class="msg"></span></div>
-    <div class="out"><h3>開課通知單</h3><p>Word 檔，每人一張、每頁 4 張，裁開發給學生。</p><button id="bNotice">下載開課通知單</button><span class="msg"></span></div>
-    <div class="out"><h3>教師簽到表</h3><p>Excel 檔，總名單＋每班每個上課日一頁，含鐘點費小計。</p><button id="bSign">下載教師簽到表</button><span class="msg"></span></div>
-    <div class="out"><h3>導師通知單</h3><p>Word 檔，每個原班一頁，列出班上參加的學生與上課時間。</p><button id="bHome">下載導師通知單</button><span class="msg"></span></div>
+    <div class="out"><h3>學生點名單</h3><p>Excel 檔，開班一覽表（依年級、依星期）＋每班一頁點名單，含家長電話。</p><button type="button" class="ghost pvb" data-pv="bRoll">預覽</button><button id="bRoll">下載點名單</button><span class="msg"></span></div>
+    <div class="out"><h3>開課通知單</h3><p>Word 檔，每人一張、每頁 4 張，裁開發給學生。</p><button type="button" class="ghost pvb" data-pv="bNotice">預覽</button><button id="bNotice">下載開課通知單</button><span class="msg"></span></div>
+    <div class="out"><h3>教師簽到表</h3><p>Excel 檔，總名單＋每班每個上課日一頁，含鐘點費小計。</p><button type="button" class="ghost pvb" data-pv="bSign">預覽</button><button id="bSign">下載教師簽到表</button><span class="msg"></span></div>
+    <div class="out"><h3>導師通知單</h3><p>Word 檔，每個原班一頁，列出班上參加的學生與上課時間。</p><button type="button" class="ghost pvb" data-pv="bHome">預覽</button><button id="bHome">下載導師通知單</button><span class="msg"></span></div>
   </div>
 </section>
 </main>
 <footer>用法：備份檔請存在自己的雲端硬碟。換電腦時打開這個網頁，按「匯入備份／點名單」選最新的備份檔；做完記得「匯出備份」存回雲端硬碟。在共用電腦用完，請按「清除這台電腦的資料」。所有資料只在你的瀏覽器裡處理，不會上傳。</footer>
+<dialog id="pv" aria-labelledby="pvTitle">
+  <div class="pvhead"><b id="pvTitle">預覽</b><span id="pvNote" class="sub"></span>
+    <span class="pvsp"></span><button type="button" id="pvDl">下載</button><button type="button" class="ghost" id="pvClose">關閉</button></div>
+  <div id="pvFiles" class="pvtabs"></div>
+  <div id="pvSheets" class="pvtabs"></div>
+  <div id="pvBody"></div>
+</dialog>
 <script src="vendor/exceljs/exceljs.min.js"></script>
 <script src="vendor/docx/docx.iife.js"></script>
 <script src="vendor/jszip/jszip.min.js"></script>
+<script>window.__docxLib = window.docx;</script>
+<script src="vendor/docx-preview/docx-preview.min.js"></script>
+<script>window.docxPreview = window.docx; window.docx = window.__docxLib; delete window.__docxLib;</script>
 <script src="js/core.js"></script>
 <script src="js/outputs.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/roster.js"></script>
 <script src="js/consent.js"></script>
+<script src="js/preview.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

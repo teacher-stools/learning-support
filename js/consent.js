@@ -84,10 +84,10 @@ function guessGrades(fname) {
   const a = n(m[1]), b = m[2] ? n(m[2]) : a;
   let out = ''; for (let g = Math.min(a, b); g <= Math.max(a, b); g++) out += g; return out; // 檔名的年級＝升上的新年級
 }
-function renderConsent() {
+function renderConsent(list = true) {
   const box = $('tplList'); if (!box) return;
   state.templates = state.templates || [];
-  box.innerHTML = state.templates.map(t => `<div class="tpl" data-id="${t.id}"><b>${esc(t.name)}</b>
+  if (list) box.innerHTML = state.templates.map(t => `<div class="tpl" data-id="${t.id}"><b>${esc(t.name)}</b>
     <label class="inl">適用年級 <input data-g value="${esc(t.grades)}" size="6" placeholder="3456" aria-label="適用年級"></label>
     <button type="button" class="x" data-tdel="${t.id}">移除</button></div>`).join('') || '<p class="hint">還沒有範本。請上傳 Word 範本（.docx）。</p>';
   const tg = Object.values(state.students).filter(s => s.status === 'active' && failedSubj(s).length);
@@ -112,7 +112,7 @@ $('tplFile').addEventListener('change', async e => {
     $('cnMsg').textContent = `已加入範本「${f.name}」，找到欄位：${fields.join('、') || '（沒有合併欄位）'}` + (unknown.length ? `。工具不認得的欄位會保留原樣：${unknown.join('、')}` : '');
   } catch (err) { console.error(err); $('cnMsg').textContent = '範本讀取失敗：' + err.message; }
 });
-$('tplList').addEventListener('change', e => { const t = state.templates.find(x => x.id === e.target.closest('.tpl')?.dataset.id); if (t && 'g' in e.target.dataset) { t.grades = e.target.value.replace(/[^1-6]/g, ''); e.target.value = t.grades; persist(); renderConsent(); } });
+$('tplList').addEventListener('change', e => { const t = state.templates.find(x => x.id === e.target.closest('.tpl')?.dataset.id); if (t && 'g' in e.target.dataset) { t.grades = e.target.value.replace(/[^1-6]/g, ''); e.target.value = t.grades; persist(); renderConsent(false); } });
 $('tplList').addEventListener('click', e => { const id = e.target.dataset.tdel; if (id && confirm('移除這個範本？')) { state.templates = state.templates.filter(x => x.id !== id); persist(); renderConsent(); } });
 
 // ---------- 套印 ----------

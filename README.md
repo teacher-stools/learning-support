@@ -22,9 +22,10 @@
 
 1. 打開網址（GitHub Pages），建議加入書籤。
 2. 從雲端硬碟下載最新的備份檔，按「匯入備份／點名單」選它。第一次使用也可以直接匯入現有的學生點名單 Excel。
-3. 成績、名單、電話、新編班名單都可以直接上傳 Excel（.xlsx 或 .csv），不用一筆一筆打。
-4. 開班、勾選學生，到「下載」產生表格。
-5. 按「匯出備份」，把新的備份檔存回雲端硬碟。
+3. 每個下載按鈕旁邊都有「預覽」，可以先看內容再下載。
+4. 成績、名單、電話、新編班名單都可以直接上傳 Excel（.xlsx 或 .csv），不用一筆一筆打。
+5. 開班、勾選學生，到「下載」產生表格。
+6. 按「匯出備份」，把新的備份檔存回雲端硬碟。
 
 請用 Chrome 或 Edge。
 
@@ -56,10 +57,11 @@
 | `js/core.js` | 資料模型、日期、鐘點規則、資料檢查 |
 | `js/roster.js` | 個案學生名冊 |
 | `js/consent.js` | 測驗成績、報名表暨家長同意書套印 |
+| `js/preview.js` | 下載前預覽 |
 | `js/ui.js` | 匯入匯出、學期設定、開班編輯、檢查與鐘點 |
 | `js/outputs.js` | 開課通知單、導師通知單、教師簽到表 |
 | `js/main.js` | 學生點名單、下載按鈕、啟動 |
-| `vendor/` | [ExcelJS](https://github.com/exceljs/exceljs) 4.4.0、[docx](https://github.com/dolanmiu/docx) 9.5.1、[JSZip](https://github.com/Stuk/jszip) 3.10.1（皆可用 MIT 授權，授權檔在各資料夾內） |
+| `vendor/` | [ExcelJS](https://github.com/exceljs/exceljs) 4.4.0、[docx](https://github.com/dolanmiu/docx) 9.5.1、[JSZip](https://github.com/Stuk/jszip) 3.10.1（皆可用 MIT 授權）、[docx-preview](https://github.com/VolodymyrBaydalka/docxjs) 0.4.1（Apache 2.0 授權，授權檔在各資料夾內） |
 | `tools/build_offline.py` | 產生離線單檔版（`python3 tools/build_offline.py`） |
 
 不需要安裝或建置，直接修改檔案、推上 GitHub，網址就會更新。
