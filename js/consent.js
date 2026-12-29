@@ -90,15 +90,23 @@ function guessGrades(fname) {
   const a = n(m[1]), b = m[2] ? n(m[2]) : a;
   let out = ''; for (let g = Math.min(a, b); g <= Math.max(a, b); g++) out += g; return out; // 檔名的年級＝升上的新年級
 }
+// 使用中的範本：自己上傳的優先；內建範本只用在自己上傳的範本沒涵蓋的年級
+function allTemplates() {
+  const mine = state.templates || [], used = new Set(mine.flatMap(gradesOf));
+  const bi = (typeof BUILTIN_TEMPLATES === 'undefined' ? [] : BUILTIN_TEMPLATES).filter(t => !gradesOf(t).some(g => used.has(g)));
+  return [...mine, ...bi];
+}
 function renderConsent(list = true) {
   const box = $('tplList'); if (!box) return;
   state.templates = state.templates || [];
-  if (list) box.innerHTML = state.templates.map(t => `<div class="tpl" data-id="${t.id}"><b>${esc(t.name)}</b>
+  if (list) box.innerHTML = allTemplates().map(t => t.builtin
+    ? `<div class="tpl"><b>${esc(t.name)}</b><span class="sub">（內建）</span><span>適用年級 ${esc(t.grades)}</span></div>`
+    : `<div class="tpl" data-id="${t.id}"><b>${esc(t.name)}</b><span class="sub">（自己上傳）</span>
     <label class="inl">適用年級 <input data-g value="${esc(t.grades)}" size="6" placeholder="3456" aria-label="適用年級"></label>
     <button type="button" class="x" data-tdel="${t.id}">移除</button></div>`).join('') || '<p class="hint">還沒有範本。請上傳 Word 範本（.docx）。</p>';
   const tg = Object.values(state.students).filter(s => s.status === 'active' && failedSubj(s).length);
   const byT = new Map(), none = [];
-  for (const s of tg) { const t = state.templates.find(x => gradesOf(x).includes(newGrade(s))); if (t) byT.set(t, (byT.get(t) || 0) + 1); else none.push(`${s.cls} ${s.name}`); }
+  for (const s of tg) { const t = allTemplates().find(x => gradesOf(x).includes(newGrade(s))); if (t) byT.set(t, (byT.get(t) || 0) + 1); else none.push(`${s.cls} ${s.name}`); }
   const noScore = Object.values(state.students).filter(s => s.status === 'active' && !Object.keys(scoreInfo(s)).length).length;
   $('cnInfo').innerHTML = `會產生 <b>${tg.length}</b> 份（扶助中、至少一科沒通過）` + [...byT].map(([t, n]) => `<br>・${esc(t.name)}：${n} 份`).join('')
     + (none.length ? `<br><span class="warnc">・沒有適用範本（請設定適用年級）：${esc(none.slice(0, 8).join('、'))}${none.length > 8 ? ` 等 ${none.length} 位` : ''}</span>` : '')
@@ -111,7 +119,11 @@ $('tplFile').addEventListener('change', async e => {
     const buf = await f.arrayBuffer(); const zip = await JSZip.loadAsync(buf);
     if (!zip.file('word/document.xml')) throw new Error('不是 Word 檔');
     state.templates = state.templates || [];
-    state.templates.push({ id: uid(), name: f.name.replace(/\.docx$/i, ''), grades: guessGrades(f.name), data: b64(buf) });
+    const nt = { id: uid(), name: f.name.replace(/\.docx$/i, ''), grades: guessGrades(f.name), data: b64(buf) };
+    // 同年級已經有自己上傳的範本：換成新的
+    const old = state.templates.filter(t => gradesOf(t).some(g => gradesOf(nt).includes(g)));
+    if (old.length && confirm(`用「${nt.name}」取代原本的「${old.map(t => t.name).join('、')}」？`)) state.templates = state.templates.filter(t => !old.includes(t));
+    state.templates.push(nt);
     persist(); renderConsent();
     const { fields } = await inspectTemplate(state.templates[state.templates.length - 1]);
     const unknown = fields.filter(x => !(x in fieldValues({ cls: '201', name: '', scores: {} })));
@@ -222,9 +234,9 @@ async function fillTemplate(t, list) {
 async function makeConsent() {
   const tg = Object.values(state.students).filter(s => s.status === 'active' && failedSubj(s).length)
     .sort((a, b) => cmp(a.cls, b.cls) || (+a.seat || 99) - (+b.seat || 99) || cmp(a.name, b.name));
-  if (!(state.templates || []).length) throw new Error('請先上傳同意書範本');
+  if (!allTemplates().length) throw new Error('請先上傳同意書範本');
   let n = 0; const unknown = new Set();
-  for (const t of state.templates) {
+  for (const t of allTemplates()) {
     const list = tg.filter(s => gradesOf(t).includes(newGrade(s)));
     if (!list.length) continue;
     const r = await fillTemplate(t, list);
