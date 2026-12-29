@@ -9,6 +9,10 @@ const STATUS = { active: '扶助中', closed: '已結案', grad: '已畢業' };
 const subjectOf = name => (String(name).match(/國|數|英/) || [''])[0];
 const gradeOfCourse = name => '一二三四五六'.indexOf(String(name)[0]) + 1;
 const gradeOfStu = s => +String(s.cls)[0] || 0;
+// 沒有英語扶助的年級（名冊上的年級），預設一～三年級
+const noEngSet = st => new Set(String(st.noEng ?? '123').replace(/[^1-6]/g, '').split('').map(Number));
+const subjOK = (s, k) => !(k === '英' && noEngSet(state).has(gradeOfStu(s)));
+const fixSubj = s => { s.subj = (s.subj || []).filter(k => subjOK(s, k)); };
 // 舊資料補上科目、狀態：依學生參加的班推出科目
 function normalize(st) {
   for (const [id, s] of Object.entries(st.students || {})) {
@@ -20,6 +24,9 @@ function normalize(st) {
   }
   if (st.reshuffle == null) st.reshuffle = '35';
   if (!Array.isArray(st.templates)) st.templates = [];
+  if (st.noEng == null) st.noEng = '123';
+  const ne = noEngSet(st);
+  for (const s of Object.values(st.students || {})) if (ne.has(gradeOfStu(s))) s.subj = s.subj.filter(k => k !== '英');
   return st;
 }
 normalize(state);
@@ -40,7 +47,7 @@ function renderRoster() {
       <td><input data-f="name" value="${esc(s.name)}" size="6" aria-label="姓名"></td>
       <td><input data-f="dad" value="${esc(s.dad)}" size="11" aria-label="父電話"></td>
       <td><input data-f="mom" value="${esc(s.mom)}" size="11" aria-label="母電話"></td>
-      <td class="subjs">${SUBJS.map(k => `<label><input type="checkbox" data-subj="${k}" ${s.subj.includes(k) ? 'checked' : ''}>${k}</label>`).join('')}</td>
+      <td class="subjs">${SUBJS.map(k => subjOK(s, k) ? `<label><input type="checkbox" data-subj="${k}" ${s.subj.includes(k) ? 'checked' : ''}>${k}</label>` : `<label class="off" title="${GRADE[gradeOfStu(s) - 1] || ''}年級沒有英語扶助"><input type="checkbox" disabled>${k}</label>`).join('')}</td>
       <td class="sub nowrap">${esc(scoreText(s)) || '—'}</td>
       <td><select data-f="will" aria-label="同意書回條" class="${s.will === 'no' ? 'warnc' : ''}">${Object.entries(WILL).map(([k, v]) => `<option value="${k}" ${(s.will || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
       <td><select data-f="status" aria-label="狀態">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${s.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
@@ -53,12 +60,13 @@ for (const [id, k] of [['rfG', 'g'], ['rfS', 's'], ['rfSt', 'st'], ['rfQ', 'q'],
 $('roster').addEventListener('change', e => {
   const t = e.target, tr = t.closest('tr[data-sid]'); if (!tr) return;
   const s = state.students[tr.dataset.sid];
-  if (t.dataset.subj) { s.subj = SUBJS.filter(k => tr.querySelector(`[data-subj="${k}"]`).checked); }
+  if (t.dataset.subj) { s.subj = SUBJS.filter(k => tr.querySelector(`[data-subj="${k}"]`)?.checked); }
   else if (t.dataset.f) {
     let v = t.value.trim();
     if (t.dataset.f === 'dad' || t.dataset.f === 'mom') { v = normPhone(v); t.value = v; }
     if (t.dataset.f === 'cls') delete s.recheck;
     s[t.dataset.f] = v;
+    if (t.dataset.f === 'cls') fixSubj(s);
   }
   persist(); refresh(); renderList(); renderEditor();
   if (t.dataset.f === 'status' || t.dataset.f === 'cls' || t.dataset.f === 'will') renderRoster();
@@ -85,7 +93,7 @@ $('bRPaste').addEventListener('click', () => {
     else upd++;
     const s = hit[1]; seen.add(hit[0]);
     if (r.dad) s.dad = r.dad; if (r.mom) s.mom = r.mom; if (r.note && !s.note) s.note = r.note;
-    for (const k of subj) if (!s.subj.includes(k)) s.subj.push(k);
+    for (const k of subj) if (!s.subj.includes(k) && subjOK(s, k)) s.subj.push(k);
     if (subj.length) s.status = 'active';
   }
   let passed = 0;

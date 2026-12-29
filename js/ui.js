@@ -181,7 +181,7 @@ function addStudent(c, s) {
   let hit = findStudent(s.cls, s.name), id;
   if (hit) { id = hit[0]; const t = hit[1]; for (const k of ['dad', 'mom', 'note']) if (s[k] && !t[k]) t[k] = s[k]; }
   else { id = uid(); state.students[id] = { cls: s.cls, name: s.name, dad: s.dad || '', mom: s.mom || '', note: s.note || '', subj: [], status: 'active' }; }
-  const st = state.students[id], k = subjectOf(c.name); if (k && !st.subj.includes(k)) st.subj.push(k); st.status = 'active';
+  const st = state.students[id], k = subjectOf(c.name); if (k && !st.subj.includes(k) && subjOK(st, k)) st.subj.push(k); st.status = 'active';
   c.sids = c.sids || []; if (c.sids.includes(id)) return false;
   c.sids.push(id); return true;
 }
@@ -248,7 +248,7 @@ $('editor').addEventListener('click', e => {
     const ids = [...$('editor').querySelectorAll('.pi input:checked')].map(x => x.value);
     if (!ids.length) return;
     const k = subjectOf(c.name);
-    for (const id of ids) { if (!c.sids.includes(id)) c.sids.push(id); const s = state.students[id]; if (k && !s.subj.includes(k)) s.subj.push(k); }
+    for (const id of ids) { if (!c.sids.includes(id)) c.sids.push(id); const s = state.students[id]; if (k && !s.subj.includes(k) && subjOK(s, k)) s.subj.push(k); }
     persist(); renderList(); renderEditor(); refresh(); return;
   }
   if (t.id === 'bDup') {
@@ -298,7 +298,7 @@ function refresh() {
   $('telCnt').textContent = miss.length ? `（${miss.length} 位沒有電話）` : '（全部都有電話）';
   $('tabWarn').textContent = data.warnings.length ? ` (${data.warnings.length})` : '';
 }
-function renderAll() { renderSettings(); $('reshuffle').value = state.reshuffle || ''; renderRoster(); if (!course(current)) current = state.courses[0]?.id || null; renderList(); renderEditor(); refresh(); backupNote(); $('passLow').value = state.passLow || ''; $('passHigh').value = state.passHigh || ''; if (typeof renderConsent === 'function') renderConsent(); }
+function renderAll() { renderSettings(); $('reshuffle').value = state.reshuffle || ''; renderRoster(); if (!course(current)) current = state.courses[0]?.id || null; renderList(); renderEditor(); refresh(); backupNote(); $('passLow').value = state.passLow || ''; $('passHigh').value = state.passHigh || ''; $('noEng').value = state.noEng ?? '123'; if (typeof renderConsent === 'function') renderConsent(); }
 
 // ---------- 分頁 ----------
 const TABS = ['set', 'stu', 'cls', 'chk', 'out'];

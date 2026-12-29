@@ -93,6 +93,7 @@ tr.recheck td{background:#fff6d6}.warnc{color:#8a5a00}
 .pi.dim{opacity:.65}.pi .sub{width:100%;font-size:12px}
 .pi:has(input:checked){border-color:var(--acc);background:var(--accbg);opacity:1}
 .nowrap{white-space:nowrap}
+.subjs label.off{color:#bbb;cursor:not-allowed}
 .upl{border:2px solid var(--acc);color:var(--acc);background:#fff;margin-right:8px}
 .tpl .inl input{width:70px;height:auto;padding:4px 8px}
 .tpl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:6px}
@@ -188,6 +189,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;font-size:13px;color:v
         <div class="row" style="margin:6px 0">
           <div><label for="passLow">測驗時一～四年級合格分數</label><input id="passLow" size="4" placeholder="80"></div>
           <div><label for="passHigh">測驗時五、六年級合格分數</label><input id="passHigh" size="4" placeholder="72"></div>
+          <div><label for="noEng">沒有英語扶助的年級</label><input id="noEng" size="4" placeholder="123"></div>
         </div>
         <textarea id="scPaste" placeholder="班級	座號	姓名	國語	數學	英語&#10;103	5	陳小美	85	62&#10;405	12	王小明	90	70	55"></textarea>
         <div class="erow"><label class="file upl"><input type="file" id="scFile" accept=".xlsx,.csv">上傳 Excel</label><button type="button" id="bScore">讀入貼上的成績</button></div>

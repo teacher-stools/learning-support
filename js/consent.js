@@ -7,6 +7,7 @@ const passLine = g => g >= 5 ? +(state.passHigh || 72) : +(state.passLow || 80);
 function scoreInfo(s) {
   const out = {}, g = gradeOfStu(s);
   for (const [k] of SC) {
+    if (!subjOK(s, k)) continue; // 這個年級沒有英語扶助
     const v = s.scores?.[k];
     if (v === '' || v == null || isNaN(+v)) continue;
     out[k] = { score: +v, pass: +v >= passLine(g) };
@@ -28,6 +29,11 @@ function toCls(t) {
 }
 
 // ---------- 貼上測驗成績 ----------
+$('noEng').addEventListener('change', e => {
+  state.noEng = e.target.value.replace(/[^1-6]/g, ''); e.target.value = state.noEng;
+  for (const s of Object.values(state.students)) fixSubj(s);
+  persist(); renderRoster(); renderEditor(); refresh(); renderConsent();
+});
 for (const k of ['passLow', 'passHigh']) $(k).addEventListener('change', e => { state[k] = +e.target.value || ''; persist(); renderRoster(); refresh(); renderConsent(); });
 // 欄位：有標題列就照標題對應；沒有就照「班級、座號、姓名、國語、數學、英語」（沒有座號也可以）
 function scoreCols(h) {
