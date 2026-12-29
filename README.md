@@ -64,4 +64,4 @@
 | `vendor/` | [ExcelJS](https://github.com/exceljs/exceljs) 4.4.0、[docx](https://github.com/dolanmiu/docx) 9.5.1、[JSZip](https://github.com/Stuk/jszip) 3.10.1（皆可用 MIT 授權）、[docx-preview](https://github.com/VolodymyrBaydalka/docxjs) 0.4.1（Apache 2.0 授權，授權檔在各資料夾內） |
 | `tools/build_offline.py` | 產生離線單檔版（`python3 tools/build_offline.py`） |
 
-不需要安裝或建置，直接修改檔案、推上 GitHub，網址就會更新。
+不需要安裝或建置。修改 js 後執行 `python3 tools/bump_version.py`（更新 index.html 裡的版本標記，瀏覽器才會抓新版），再推上 GitHub，網址就會更新。
