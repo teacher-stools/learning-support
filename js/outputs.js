@@ -29,7 +29,7 @@ function groups() {
 }
 const D = () => window.docx;
 const run = (text, o = {}) => new (D().TextRun)({ text, font: FONT, size: o.size || 28, bold: o.bold });
-const para = (children, o = {}) => new (D().Paragraph)({ children: Array.isArray(children) ? children : [run(children, o)], alignment: o.align, spacing: { line: 276, lineRule: 'auto', after: o.after || 0, before: o.before || 0 }, indent: o.indent, tabStops: o.tabStops, pageBreakBefore: o.pageBreakBefore, keepNext: o.keepNext });
+const para = (children, o = {}) => new (D().Paragraph)({ children: Array.isArray(children) ? children : [run(children, o)], alignment: o.align, spacing: { line: o.line || 276, lineRule: 'auto', after: o.after || 0, before: o.before || 0 }, indent: o.indent, tabStops: o.tabStops, pageBreakBefore: o.pageBreakBefore, keepNext: o.keepNext });
 const PAGE = () => ({ page: { size: { width: 11906, height: 16838 }, margin: { top: 720, bottom: 720, left: 720, right: 720 } } });
 
 // ---------- 開課通知單 ----------
@@ -89,16 +89,18 @@ async function makeHomeroom() {
   const line = () => ({ style: BorderStyle.SINGLE, size: 4, color: '000000' });
   const b = { top: line(), bottom: line(), left: line(), right: line() };
   const W = [1600, 1500, 3356, 2200, 1800];
-  const cell = (t, i, o = {}) => new TableCell({ borders: b, width: { size: W[i], type: WidthType.DXA }, verticalAlign: VerticalAlign.CENTER, margins: { left: 80, right: 80, top: 60, bottom: 60 }, shading: o.head ? { type: ShadingType.CLEAR, fill: 'E8E8E8', color: 'auto' } : undefined, rowSpan: o.span, children: [].concat(t).map((x, k) => para(x, { size: k ? 20 : 24, bold: o.head, align: AlignmentType.CENTER })) });
-  const children = [];
+  const cell = (t, i, o = {}) => new TableCell({ borders: b, width: { size: W[i], type: WidthType.DXA }, verticalAlign: VerticalAlign.CENTER, margins: { left: 60, right: 60, top: 20, bottom: 20 }, shading: o.head ? { type: ShadingType.CLEAR, fill: 'E8E8E8', color: 'auto' } : undefined, rowSpan: o.span, children: [].concat(t).map((x, k) => para(x, { size: k ? 18 : 22, bold: o.head, align: AlignmentType.CENTER, line: 240 })) });
+  const blocks = [];
+  // 每班包在一個不能分割的外框列（無框線）裡：一頁放得下就接著放，放不下 Word 會自動整班移到下一頁
+  const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+  const nob = { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none };
   order.forEach((cls, idx) => {
     const { label, rows } = byClass.get(cls);
+    const children = [];
     rows.sort((x, y) => x.st.name.localeCompare(y.st.name, 'zh-Hant') || WD.indexOf(x.g.sess[0]?.wd) - WD.indexOf(y.g.sess[0]?.wd));
     const names = [...new Set(rows.map(r => r.st.name))];
-    children.push(para(`${SCH()}${Y()}學年度第${S()}學期學習扶助課程`, { bold: true, size: 32, align: AlignmentType.CENTER, pageBreakBefore: idx > 0 }));
-    children.push(para(`導師通知單　${label}`, { bold: true, size: 32, align: AlignmentType.CENTER, after: 200 }));
-    children.push(para(`${label}導師您好：`, { after: 80 }));
-    children.push(para(`貴班共有 ${names.length} 位學生參加本學期學習扶助課程（如下表），上課日請協助提醒學生準時前往上課教室。若學生請假，請告知授課教師，謝謝！`, { indent: { firstLine: 560 }, after: 200 }));
+    children.push(para(`${SCH()}${Y()}學年度第${S()}學期學習扶助課程　導師通知單`, { bold: true, size: 28, align: AlignmentType.CENTER, after: 80 }));
+    children.push(para([run(`${label}導師您好：`, { bold: true, size: 24 }), run(`貴班共有 ${names.length} 位學生參加本學期學習扶助課程（如下表），上課日請協助提醒學生準時前往上課教室。若學生請假，請告知授課教師，謝謝！`, { size: 24 })], { after: 100 }));
     const trs = [new TableRow({ tableHeader: true, children: ['學生姓名', '課程', '上課時間', '上課地點', '授課教師'].map((t, i) => cell(t, i, { head: true })) })];
     for (const nm of names) {
       const mine = rows.filter(r => r.st.name === nm);
@@ -111,8 +113,10 @@ async function makeHomeroom() {
       });
     }
     children.push(new Table({ width: { size: 10456, type: WidthType.DXA }, columnWidths: W, rows: trs }));
+    children.push(para(idx < order.length - 1 ? '- - - - - - - - - - - - - - - - - - - - - - - - ✂ - - - - - - - - - - - - - - - - - - - - - - - -' : '', { size: 18, align: AlignmentType.CENTER, before: 160, after: 160 }));
+    blocks.push(new TableRow({ cantSplit: true, children: [new TableCell({ borders: nob, width: { size: 10466, type: WidthType.DXA }, margins: { left: 0, right: 0, top: 0, bottom: 0 }, children })] }));
   });
-  const doc = new Document({ sections: [{ properties: PAGE(), children }] });
+  const doc = new Document({ sections: [{ properties: PAGE(), children: [new Table({ borders: nob, width: { size: 10466, type: WidthType.DXA }, columnWidths: [10466], rows: blocks })] }] });
   save(await Packer.toBlob(doc), `${Y()}-${S() === '一' ? 1 : 2}學習扶助導師通知單.docx`);
   return order.length;
 }
