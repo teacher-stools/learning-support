@@ -92,8 +92,8 @@ async function makeHomeroom() {
   const order = [...byClass.keys()].sort((a, b) => a.localeCompare(b, 'zh-Hant', { numeric: true }));
   const line = () => ({ style: BorderStyle.SINGLE, size: 4, color: '000000' });
   const b = { top: line(), bottom: line(), left: line(), right: line() };
-  const W = [1600, 1500, 3356, 2200, 1800];
-  const cell = (t, i, o = {}) => new TableCell({ borders: b, width: { size: W[i], type: WidthType.DXA }, verticalAlign: VerticalAlign.CENTER, margins: { left: 60, right: 60, top: 20, bottom: 20 }, shading: o.head ? { type: ShadingType.CLEAR, fill: 'E8E8E8', color: 'auto' } : undefined, rowSpan: o.span, children: [].concat(t).map((x, k) => para(x, { size: k ? 18 : 22, bold: o.head, align: AlignmentType.CENTER, line: 240 })) });
+  const W = [1500, 1300, 4000, 2056, 1600]; // 13 pt 時「每週三、四 08：05~08：45」放得下一行
+  const cell = (t, i, o = {}) => new TableCell({ borders: b, width: { size: W[i], type: WidthType.DXA }, verticalAlign: VerticalAlign.CENTER, margins: { left: 60, right: 60, top: 50, bottom: 50 }, shading: o.head ? { type: ShadingType.CLEAR, fill: 'E8E8E8', color: 'auto' } : undefined, rowSpan: o.span, children: [].concat(t).map((x, k) => para(x, { size: k ? 22 : 26, bold: o.head, align: AlignmentType.CENTER, line: 240 })) });
   const blocks = [];
   // 每班包在一個不能分割的外框列（無框線）裡：一頁放得下就接著放，放不下 Word 會自動整班移到下一頁
   const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
