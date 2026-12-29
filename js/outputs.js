@@ -52,6 +52,10 @@ async function makeNotices() {
   const BI = { indent: { left: 560, hanging: 560 } };
   const dot = () => [run('●　')];
   const bullet = (label, val) => para([...dot(), run(label), run(val)], BI);
+  // 注意事項：換行的文字對齊在「注意事項：」後面（全形字 280、半形 140 twip）
+  const noteText = note.join(''), lab = (noteText.match(/^[^：:]{1,8}[：:]/) || [''])[0];
+  const labW = [...lab].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? 280 : 140), 0);
+  const noteP = () => para([...dot(), run(noteText)], { indent: { left: 560 + labW, hanging: 560 + labW } });
   const row = ({ g, st }) => new TableRow({
     cantSplit: true, height: { value: 3780, rule: HeightRule.ATLEAST },
     children: [new TableCell({
@@ -61,7 +65,7 @@ async function makeNotices() {
         para(`${Y()}學年度 第${S()}學期學習扶助開課通知`, { bold: true, size: 32, align: AlignmentType.CENTER }),
         para([run(`${st.label}  `), run(st.name, { bold: true }), run(`  參與${Y()}學年度第${S()}學期學扶課程「${g.name}」班`)], { indent: { firstLine: 280 } }),
         bullet('地點：', g.room), bullet('授課教師：', tch(g.teacher)), bullet('上課日期：', dateText(g.sess)), bullet('上課時間：', g.time),
-        para([...dot(), run(note.join(''))], BI),
+        noteP(),
       ],
     })],
   });
