@@ -11,7 +11,8 @@ const gradeOfCourse = name => '一二三四五六'.indexOf(String(name)[0]) + 1;
 const gradeOfStu = s => +String(s.cls)[0] || 0;
 // 沒有英語扶助的年級（名冊上的年級），預設一～三年級
 const noEngSet = st => new Set(String(st.noEng ?? '123').replace(/[^1-6]/g, '').split('').map(Number));
-const subjOK = (s, k) => !(k === '英' && noEngSet(state).has(gradeOfStu(s)));
+// 有英語測驗成績的（例如三年級考了英語，升四年級要上）不擋
+const subjOK = (s, k) => !(k === '英' && noEngSet(state).has(gradeOfStu(s)) && typeof s.scores?.英 !== 'number');
 const fixSubj = s => { s.subj = (s.subj || []).filter(k => subjOK(s, k)); };
 // 舊資料補上科目、狀態：依學生參加的班推出科目
 function normalize(st) {
@@ -26,7 +27,7 @@ function normalize(st) {
   if (!Array.isArray(st.templates)) st.templates = [];
   if (st.noEng == null) st.noEng = '123';
   const ne = noEngSet(st);
-  for (const s of Object.values(st.students || {})) if (ne.has(gradeOfStu(s))) s.subj = s.subj.filter(k => k !== '英');
+  for (const s of Object.values(st.students || {})) if (ne.has(gradeOfStu(s)) && typeof s.scores?.英 !== 'number') s.subj = s.subj.filter(k => k !== '英');
   return st;
 }
 normalize(state);
@@ -117,16 +118,17 @@ $('bPromote').addEventListener('click', () => {
   const act = Object.values(state.students).filter(s => s.status !== 'grad');
   if (!act.length) return;
   if (!confirm(`升年級（新學年用，一年只按一次）：\n・所有學生的班級 +100（例如 203 → 303）\n・六年級改為「已畢業」\n・升上${[...rs].map(g => GRADE[g - 1]).join('、') || '（無）'}年級的學生會標示「請確認新班級」\n\n建議先匯出備份。確定要升年級嗎？`)) return;
-  let n = 0, chk = 0;
+  let n = 0, chk = 0, auto = 0;
   for (const s of act) {
     const m = String(s.cls).match(/^(\d)(\d{2})$/); if (!m) continue;
     const g = +m[1] + 1;
     if (g > 6) { s.status = 'grad'; continue; }
+    if (s.next?.cls && +s.next.cls[0] === g) { s.cls = s.next.cls; if (s.next.seat) s.seat = s.next.seat; delete s.next; n++; auto++; continue; } // 測驗報告有新班級
     s.cls = `${g}${m[2]}`; n++;
     if (rs.has(g)) { s.recheck = true; chk++; }
   }
   persist(); renderRoster(); renderEditor(); refresh();
-  $('rMsg').textContent = `已升年級：${n} 位${chk ? `，其中 ${chk} 位要確認新班級（黃色標示，改好班級後標示會消失）` : ''}。`;
+  $('rMsg').textContent = `已升年級：${n} 位${auto ? `（${auto} 位依測驗報告的新班級直接換班）` : ''}${chk ? `，其中 ${chk} 位要確認新班級（黃色標示，改好班級後標示會消失）` : ''}。`;
 });
 
 // 開班編輯器裡的「從名冊勾選」

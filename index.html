@@ -187,17 +187,18 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;font-size:13px;color:v
         <b>① 貼上篩選測驗成績</b>
         <p class="hint">直接上傳測驗結果的 Excel（.xlsx 或 .csv），或複製整張表貼上（含標題列最好）。需要：班級、座號、姓名、國語、數學、英語分數；沒考的科目留空。依合格分數判斷通過與否：至少一科沒通過的學生加入名冊（需扶助科目自動勾好），全部通過的不加入；原本扶助中、這次全部通過的改為「已結案」。</p>
         <div class="row" style="margin:6px 0">
+          <div><label for="scYear">測驗學年度</label><input id="scYear" size="4" placeholder="115"></div>
           <div><label for="passLow">測驗時一～四年級合格分數</label><input id="passLow" size="4" placeholder="80"></div>
           <div><label for="passHigh">測驗時五、六年級合格分數</label><input id="passHigh" size="4" placeholder="72"></div>
           <div><label for="noEng">沒有英語扶助的年級</label><input id="noEng" size="4" placeholder="123"></div>
         </div>
-        <textarea id="scPaste" placeholder="班級	座號	姓名	國語	數學	英語&#10;103	5	陳小美	85	62&#10;405	12	王小明	90	70	55"></textarea>
+        <textarea id="scPaste" placeholder="可直接上傳學扶測驗報告（.csv）&#10;或貼上：班級	座號	姓名	國語	數學	英語&#10;103	5	陳小美	85	62"></textarea>
         <div class="erow"><label class="file upl"><input type="file" id="scFile" accept=".xlsx,.csv">上傳 Excel</label><button type="button" id="bScore">讀入貼上的成績</button></div>
         <span id="scMsg" class="msg"></span>
       </div>
       <div>
         <b>② 產生報名表暨家長同意書</b>
-        <p class="hint">已內建二年級、三～六年級兩份範本，可以直接下載。要改內容時，用 Word 改好再「上傳 Word 範本」，同年級就會改用你上傳的（用合併列印欄位，例如 «姓名»、«國語文分數»、«國語文通過»、«年級»、«班級»、«座號»）。「適用年級」填<b>升上的新年級</b>，上傳時會依檔名自動填。</p>
+        <p class="hint">已內建二年級、三～六年級兩份範本，可以直接下載。要改內容時，用 Word 改好再「上傳 Word 範本」，同年級就會改用你上傳的（用合併列印欄位，例如 «姓名»、«國語文分數»、«國語文通過»、«年級»、«班級»、«座號»）。「適用年級」填<b>測驗時（名冊上）的年級</b>，上傳時會依檔名自動填。</p>
         <label class="file upl"><input type="file" id="tplFile" accept=".docx">上傳 Word 範本</label>
         <div id="tplList" style="margin:8px 0"></div>
         <p id="cnInfo" class="hint"></p>
@@ -313,10 +314,10 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;font-size:13px;color:v
 <script>window.docxPreview = window.docx; window.docx = window.__docxLib; delete window.__docxLib;</script>
 <script src="js/core.js?v=69c34351"></script>
 <script src="js/outputs.js?v=7239d513"></script>
-<script src="js/ui.js?v=897ca8cd"></script>
-<script src="js/roster.js?v=8aee35e1"></script>
+<script src="js/ui.js?v=03fb3fe6"></script>
+<script src="js/roster.js?v=305b3965"></script>
 <script src="js/templates.js?v=a114152b"></script>
-<script src="js/consent.js?v=ea15310f"></script>
+<script src="js/consent.js?v=f656cb2c"></script>
 <script src="js/preview.js?v=56220588"></script>
 <script src="js/main.js?v=a36513c7"></script>
 </body>

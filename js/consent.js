@@ -10,7 +10,8 @@ function scoreInfo(s) {
     if (!subjOK(s, k)) continue; // 這個年級沒有英語扶助
     const v = s.scores?.[k];
     if (v === '' || v == null || isNaN(+v)) continue;
-    out[k] = { score: +v, pass: +v >= passLine(g) };
+    const p = s.pass?.[k];
+    out[k] = { score: +v, pass: typeof p === 'boolean' ? p : +v >= passLine(g) };
   }
   return out;
 }
@@ -36,52 +37,80 @@ $('noEng').addEventListener('change', e => {
 });
 for (const k of ['passLow', 'passHigh']) $(k).addEventListener('change', e => { state[k] = +e.target.value || ''; persist(); renderRoster(); refresh(); renderConsent(); });
 // 欄位：有標題列就照標題對應；沒有就照「班級、座號、姓名、國語、數學、英語」（沒有座號也可以）
+// 也認得學扶測驗報告：入學年度、班級、座號、新班級、新座號、姓名、各科分數與通過（Y／N）
 function scoreCols(h) {
   const f = re => h.findIndex(x => re.test(x));
-  const m = { cls: f(/^班級|班別|^班$/), grade: f(/年級/), seat: f(/座號|座/), name: f(/姓名/) };
+  const m = { cls: f(/^(原)?班級$|^班別$|^班$/), grade: f(/年級/), enroll: f(/入學年度|入學年/), seat: f(/^(原)?座號$|^座$/), name: f(/姓名/), ncls: f(/新班級|新班/), nseat: f(/新座號/) };
   const RE = { 國: /國/, 數: /數學|^數$/, 英: /英/ };
-  SC.forEach(([k]) => { m[k] = h.findIndex(x => RE[k].test(x) && !/通過|結果|等第/.test(x)); });
+  SC.forEach(([k]) => { m[k] = h.findIndex(x => RE[k].test(x) && !/通過|結果|等第/.test(x)); m['p' + k] = h.findIndex(x => RE[k].test(x) && /通過/.test(x)); });
   return m.name >= 0 ? m : null;
 }
+$('scYear').addEventListener('change', e => { state.testYear = e.target.value.replace(/\D/g, ''); e.target.value = state.testYear; persist(false); });
+const testYear = () => +(state.testYear || $('year').value || 0);
 $('bScore').addEventListener('click', () => readScores());
 function readScores() {
-  let tested = 0, add = 0, upd = 0, passAll = 0, closed = 0, map = null; const bad = [];
+  let tested = 0, add = 0, upd = 0, passAll = 0, closed = 0, nxt = 0, map = null; const bad = [], gmap = new Map(), guess = [];
   for (const line of $('scPaste').value.split('\n')) {
     if (!line.trim()) continue;
     const c = line.includes('\t') ? line.split('\t').map(x => x.trim()) : line.trim().split(/\s+/);
     if (c.filter(Boolean).length < 2) continue; // 標題列、空白列
     if (c.some(x => /姓名/.test(x))) { map = scoreCols(c); continue; }
-    let cls, seat, name, sc;
+    let cls = '', g = 0, seat, name, sc, ps = [], ncls = '', nseat = '';
     if (map) {
-      cls = map.grade >= 0 && map.cls >= 0 && /^\d{1,2}$/.test(c[map.cls]) ? toCls(`${c[map.grade]}年${c[map.cls]}班`) : toCls(c[map.cls]);
-      seat = map.seat >= 0 ? c[map.seat] : ''; name = c[map.name]; sc = SC.map(([k]) => map[k] >= 0 ? c[map[k]] : '');
+      const k = map.cls >= 0 ? c[map.cls] : '';
+      if (map.grade >= 0) g = +String(c[map.grade]).replace(/\D/g, '') || '一二三四五六'.indexOf(String(c[map.grade])[0]) + 1;
+      else if (map.enroll >= 0 && +c[map.enroll] && testYear()) { g = testYear() - +c[map.enroll] + 1; gmap.set(c[map.enroll], g); }
+      cls = g && /^\d{1,2}$/.test(k) ? toCls(`${g}年${+k}班`) : toCls(k);
+      if (!g && cls) g = +cls[0];
+      seat = map.seat >= 0 ? c[map.seat] : ''; name = c[map.name];
+      sc = SC.map(([k]) => map[k] >= 0 ? c[map[k]] : ''); ps = SC.map(([k]) => map['p' + k] >= 0 ? c[map['p' + k]] : '');
+      if (map.ncls >= 0 && g && /^\d{1,2}$/.test(c[map.ncls] || '') && g < 6) { ncls = `${g + 1}${String(+c[map.ncls]).padStart(2, '0')}`; nseat = map.nseat >= 0 ? String(c[map.nseat] || '').replace(/\D/g, '') : ''; }
     } else {
       const hasSeat = /^\d{1,2}$/.test(c[1] ?? '');
-      cls = toCls(c[0]); seat = hasSeat ? c[1] : ''; name = c[hasSeat ? 2 : 1]; sc = c.slice(hasSeat ? 3 : 2, (hasSeat ? 3 : 2) + 3);
+      cls = toCls(c[0]); g = +cls[0] || 0; seat = hasSeat ? c[1] : ''; name = c[hasSeat ? 2 : 1]; sc = c.slice(hasSeat ? 3 : 2, (hasSeat ? 3 : 2) + 3);
     }
     seat = String(seat ?? '').replace(/\D/g, ''); name = String(name ?? '').trim();
-    if (!cls || !name) { bad.push(line.trim()); continue; }
-    const scores = {}; SC.forEach(([k], i) => { const v = String(sc[i] ?? '').trim(); scores[k] = v !== '' && !isNaN(+v) ? +v : ''; });
+    if (!name || !(g >= 1 && g <= 6)) { bad.push(line.trim()); continue; }
+    const scores = {}, pass = {};
+    SC.forEach(([k], i) => {
+      const v = String(sc[i] ?? '').trim(); scores[k] = v !== '' && !isNaN(+v) ? +v : '';
+      const p = String(ps[i] ?? '').trim().toUpperCase(); if (scores[k] !== '' && (p === 'Y' || p === 'N')) pass[k] = p === 'Y';
+    });
     tested++;
-    let hit = findStudent(cls, name);
-    const fail = failedSubj({ cls, scores });
+    // 找名冊裡的學生：班級＋姓名 → 同年級同名（原班級空白時）→ 姓名有「?」（匯出時無法顯示的字）
+    let hit = cls ? findStudent(cls, name) : null;
+    if (!hit) { const sameG = Object.entries(state.students).filter(([, x]) => gradeOfStu(x) === g && x.status !== 'grad');
+      const re = new RegExp('^' + name.replace(/[.*+^${}()|[\]\\]/g, '\\$&').replace(/\?/g, '.') + '$');
+      const cand = sameG.filter(([, x]) => (cls ? x.cls === cls : true) && re.test(x.name));
+      const cand2 = cand.length ? cand : sameG.filter(([, x]) => x.name === name);
+      if (cand2.length === 1 && (!cls || name.includes('?') || !cand.length)) { hit = cand2[0]; if (hit[1].name !== name) guess.push(`${name}→${hit[1].name}`); }
+    }
+    const probe = { cls: cls || `${g}00`, scores, pass }, info = scoreInfo(probe);
+    const fail = Object.keys(info).filter(k => !info[k].pass), ok = Object.keys(info).filter(k => info[k].pass);
     if (!hit) {
       if (!fail.length) { passAll++; continue; }
+      if (!cls) { bad.push(line.trim() + '（沒有原班級，名冊也找不到）'); tested--; continue; }
       const id = uid(); state.students[id] = { cls, name, seat, dad: '', mom: '', note: '', subj: [], status: 'active', scores: {}, will: '' }; hit = [id, state.students[id]]; add++;
     } else upd++;
     const s = hit[1];
-    s.seat = seat || s.seat || ''; s.scores = scores; s.subj = fail; s.will = '';
-    if (fail.length) s.status = 'active'; else if (s.status === 'active') { s.status = 'closed'; closed++; }
+    s.seat = seat || s.seat || ''; s.scores = scores; s.pass = pass; s.will = '';
+    // 這次有考的科目照結果；沒考（未選考）的科目維持原本
+    s.subj = SUBJS.filter(k => fail.includes(k) || (s.subj.includes(k) && !ok.includes(k)));
+    if (ncls) { s.next = { cls: ncls, seat: nseat }; nxt++; }
+    if (s.subj.length) s.status = 'active'; else if (s.status === 'active') { s.status = 'closed'; closed++; }
   }
   persist(); renderRoster(); renderEditor(); refresh(); renderConsent();
-  $('scMsg').textContent = `讀到 ${tested} 位：新增 ${add} 位、更新 ${upd} 位` + (passAll ? `；${passAll} 位全部通過（不加入名冊）` : '') + (closed ? `；${closed} 位原本扶助中、這次全部通過 → 已結案` : '') + (bad.length ? `；看不懂 ${bad.length} 行：${bad.slice(0, 3).join(' / ')}` : '');
+  $('scMsg').textContent = `讀到 ${tested} 位：新增 ${add} 位、更新 ${upd} 位` + (passAll ? `；${passAll} 位全部通過（不加入名冊）` : '') + (closed ? `；${closed} 位原本扶助中、這次全部通過 → 已結案` : '')
+    + (gmap.size ? `。年級依測驗學年度 ${testYear()} 推算：` + [...gmap].sort().map(([y, g]) => `${y} 入學→${GRADE[g - 1] || g}年級`).join('、') + '（不對請改「測驗學年度」再讀一次）' : '')
+    + (nxt ? `；已記下 ${nxt} 位的新班級，升年級時會自動換班` : '') + (guess.length ? `；姓名有缺字，已對到：${guess.join('、')}` : '')
+    + (bad.length ? `；看不懂 ${bad.length} 行：${bad.slice(0, 3).join(' / ')}` : '');
   if (!bad.length) $('scPaste').value = '';
 }
 
 // ---------- 同意書範本 ----------
 const b64 = buf => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const newGrade = s => gradeOfStu(s) + 1; // 測驗在 5～6 月，名冊是舊年級；範本照升上的新年級
+const newGrade = s => gradeOfStu(s); // 範本對應名冊上（測驗時）的年級
 const gradesOf = t => [...new Set(String(t.grades || '').replace(/[^1-6]/g, '').split('').map(Number))];
 function guessGrades(fname) {
   const m = fname.replace(/\d{3}學年度?/, '').match(/([1-6一二三四五六])\s*[~～\-至、]?\s*([1-6一二三四五六])?\s*年級/);
@@ -141,7 +170,7 @@ function fieldValues(s) {
   v['班級名稱'] = classLabel(s.cls) || s.cls; v['新年級'] = GRADE[g] || ''; v['合格分數'] = String(passLine(g));
   for (const [key, label] of SC) {
     const x = info[key];
-    const sc = x ? String(x.score) : '—', ps = x ? (x.pass ? '通過' : '未通過') : '（未施測）';
+    const sc = x ? String(x.score) : '—', ps = x ? (x.pass ? '通過' : '未通過') : '（未選考）';
     for (const nm of [label, label === '國語' ? '國語文' : label, label === '英語' ? '英文' : label, label === '國語' ? '國文' : label]) { v[nm + '分數'] = sc; v[nm + '通過'] = ps; }
   }
   return v;

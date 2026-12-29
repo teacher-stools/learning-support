@@ -298,7 +298,7 @@ function refresh() {
   $('telCnt').textContent = miss.length ? `（${miss.length} 位沒有電話）` : '（全部都有電話）';
   $('tabWarn').textContent = data.warnings.length ? ` (${data.warnings.length})` : '';
 }
-function renderAll() { renderSettings(); $('reshuffle').value = state.reshuffle || ''; renderRoster(); if (!course(current)) current = state.courses[0]?.id || null; renderList(); renderEditor(); refresh(); backupNote(); $('passLow').value = state.passLow || ''; $('passHigh').value = state.passHigh || ''; $('noEng').value = state.noEng ?? '123'; if (typeof renderConsent === 'function') renderConsent(); }
+function renderAll() { renderSettings(); $('reshuffle').value = state.reshuffle || ''; renderRoster(); if (!course(current)) current = state.courses[0]?.id || null; renderList(); renderEditor(); refresh(); backupNote(); $('passLow').value = state.passLow || ''; $('passHigh').value = state.passHigh || ''; $('noEng').value = state.noEng ?? '123'; $('scYear').value = state.testYear || ''; $('scYear').placeholder = $('year').value || '115'; if (typeof renderConsent === 'function') renderConsent(); }
 
 // ---------- 分頁 ----------
 const TABS = ['set', 'stu', 'cls', 'chk', 'out'];
