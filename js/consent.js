@@ -69,7 +69,7 @@ function readScores() {
       const hasSeat = /^\d{1,2}$/.test(c[1] ?? '');
       cls = toCls(c[0]); g = +cls[0] || 0; seat = hasSeat ? c[1] : ''; name = c[hasSeat ? 2 : 1]; sc = c.slice(hasSeat ? 3 : 2, (hasSeat ? 3 : 2) + 3);
     }
-    seat = String(seat ?? '').replace(/\D/g, ''); name = String(name ?? '').trim();
+    seat = String(seat ?? '').replace(/\D/g, '').replace(/^0+(?=\d)/, ''); nseat = nseat.replace(/^0+(?=\d)/, ''); name = String(name ?? '').trim();
     if (!name || !(g >= 1 && g <= 6)) { bad.push(line.trim()); continue; }
     const scores = {}, pass = {};
     SC.forEach(([k], i) => {
@@ -230,6 +230,20 @@ function pageBreakBefore(p) {
   const after = [...pPr.childNodes].filter(n => ['pStyle', 'keepNext', 'keepLines'].includes(n.localName)).pop();
   pPr.insertBefore(pb, after ? after.nextSibling : pPr.firstChild);
 }
+// 在段落裡刪掉符合的文字（文字可能被拆在好幾個 w:t 裡）
+function dropLabel(root, re) {
+  const ps = root.localName === 'p' ? [root] : [...root.getElementsByTagNameNS(W, 'p')];
+  for (const p of ps) {
+    const ts = [...p.getElementsByTagNameNS(W, 't')]; if (!ts.length) continue;
+    const full = ts.map(t => t.textContent).join(''), m = full.match(re); if (!m) continue;
+    let start = m.index, end = start + m[0].length, pos = 0;
+    for (const t of ts) {
+      const tx = t.textContent, a = pos, b = pos + tx.length; pos = b;
+      if (b <= start || a >= end) continue;
+      t.textContent = tx.slice(0, Math.max(0, start - a)) + tx.slice(Math.min(tx.length, end - a));
+    }
+  }
+}
 async function inspectTemplate(t) {
   const zip = await JSZip.loadAsync(unb64(t.data));
   const doc = new DOMParser().parseFromString(await zip.file('word/document.xml').async('string'), 'application/xml');
@@ -249,7 +263,9 @@ async function fillTemplate(t, list) {
     const copies = content.map(n => n.cloneNode(true));
     for (const c of copies) {
       for (const bm of [...c.getElementsByTagNameNS(W, 'bookmarkStart'), ...c.getElementsByTagNameNS(W, 'bookmarkEnd')]) bm.parentNode.removeChild(bm);
-      fillFields(c, fieldValues(s), unknown);
+      const vals = fieldValues(s);
+      fillFields(c, vals, unknown);
+      if (!vals['座號']) dropLabel(c, /座號\s*[:：]\s*(?=姓名|$)/); // 沒有座號就連「座號:」一起拿掉
       body.insertBefore(c, sect);
     }
     if (i > 0) { const p = copies.find(n => n.localName === 'p') || copies[0].getElementsByTagNameNS(W, 'p')[0]; if (p) pageBreakBefore(p); }
