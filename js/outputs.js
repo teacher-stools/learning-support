@@ -48,9 +48,9 @@ async function makeNotices() {
   const note = $('notice').value.trim().split('\n');
   const line = () => ({ style: BorderStyle.SINGLE, size: 4, color: '000000' });
   const b = { top: line(), bottom: line(), left: line(), right: line() };
-  // ● 後面用 Tab，文字（含換行的第二行）都對齊在同一條線
-  const BI = { indent: { left: 420, hanging: 420 }, tabStops: [{ type: 'left', position: 420 }] };
-  const dot = () => [run('●'), new (D().TextRun)({ children: [new (D().Tab)()], font: FONT, size: 28 })];
+  // 「●」＋全形空格＝兩個字寬（14 pt 標楷體：280 × 2 = 560），第二行縮排同寬，文字對齊
+  const BI = { indent: { left: 560, hanging: 560 } };
+  const dot = () => [run('●　')];
   const bullet = (label, val) => para([...dot(), run(label), run(val)], BI);
   const row = ({ g, st }) => new TableRow({
     cantSplit: true, height: { value: 3780, rule: HeightRule.ATLEAST },
