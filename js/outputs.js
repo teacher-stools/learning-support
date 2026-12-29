@@ -29,7 +29,7 @@ function groups() {
 }
 const D = () => window.docx;
 const run = (text, o = {}) => new (D().TextRun)({ text, font: FONT, size: o.size || 28, bold: o.bold });
-const para = (children, o = {}) => new (D().Paragraph)({ children: Array.isArray(children) ? children : [run(children, o)], alignment: o.align, spacing: { line: 276, lineRule: 'auto', after: o.after || 0, before: o.before || 0 }, indent: o.indent, pageBreakBefore: o.pageBreakBefore, keepNext: o.keepNext });
+const para = (children, o = {}) => new (D().Paragraph)({ children: Array.isArray(children) ? children : [run(children, o)], alignment: o.align, spacing: { line: 276, lineRule: 'auto', after: o.after || 0, before: o.before || 0 }, indent: o.indent, tabStops: o.tabStops, pageBreakBefore: o.pageBreakBefore, keepNext: o.keepNext });
 const PAGE = () => ({ page: { size: { width: 11906, height: 16838 }, margin: { top: 720, bottom: 720, left: 720, right: 720 } } });
 
 // ---------- 開課通知單 ----------
@@ -48,7 +48,10 @@ async function makeNotices() {
   const note = $('notice').value.trim().split('\n');
   const line = () => ({ style: BorderStyle.SINGLE, size: 4, color: '000000' });
   const b = { top: line(), bottom: line(), left: line(), right: line() };
-  const bullet = (label, val) => para([run('●  '), run(label), run(val)], { indent: { left: 400, hanging: 400 } });
+  // ● 後面用 Tab，文字（含換行的第二行）都對齊在同一條線
+  const BI = { indent: { left: 420, hanging: 420 }, tabStops: [{ type: 'left', position: 420 }] };
+  const dot = () => [run('●'), new (D().TextRun)({ children: [new (D().Tab)()], font: FONT, size: 28 })];
+  const bullet = (label, val) => para([...dot(), run(label), run(val)], BI);
   const row = ({ g, st }) => new TableRow({
     cantSplit: true, height: { value: 3780, rule: HeightRule.ATLEAST },
     children: [new TableCell({
@@ -58,7 +61,7 @@ async function makeNotices() {
         para(`${Y()}學年度 第${S()}學期學習扶助開課通知`, { bold: true, size: 32, align: AlignmentType.CENTER }),
         para([run(`${st.label}  `), run(st.name, { bold: true }), run(`  參與${Y()}學年度第${S()}學期學扶課程「${g.name}」班`)], { indent: { firstLine: 280 } }),
         bullet('地點：', g.room), bullet('授課教師：', tch(g.teacher)), bullet('上課日期：', dateText(g.sess)), bullet('上課時間：', g.time),
-        para([run('●  '), run(note.join(''))], { indent: { left: 400, hanging: 400 } }),
+        para([...dot(), run(note.join(''))], BI),
       ],
     })],
   });
