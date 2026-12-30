@@ -11,3 +11,4 @@ offline/
 
 # 內建的同意書範本（只有合併欄位，沒有學生資料）
 !templates/*.docx
+!examples/*.csv

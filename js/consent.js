@@ -289,7 +289,12 @@ async function makeConsent() {
     save(r.blob, `${t.name}_套印${list.length}份.docx`); n += list.length;
     await new Promise(res => setTimeout(res, 600));
   }
-  if (!n) throw new Error('沒有要發同意書的學生（需要有測驗成績、至少一科沒通過，且年級有對應的範本）');
+  if (!n) {
+    const act = Object.values(state.students).filter(s => s.status === 'active'), scored = act.filter(s => Object.keys(scoreInfo(s)).length);
+    if (!scored.length) throw new Error(`名冊裡還沒有學生有測驗成績。請先在左邊「① 貼上篩選測驗成績」上傳測驗報告（可以先下載範例檔試試看）${act.length ? `；目前名冊 ${act.length} 位扶助中的學生都沒有成績` : ''}`);
+    if (!tg.length) throw new Error(`有成績的 ${scored.length} 位學生都通過了，沒有要發同意書的學生`);
+    throw new Error(`有 ${tg.length} 位要發，但他們的年級（${[...new Set(tg.map(gradeOfStu))].sort().map(g => GRADE[g - 1]).join('、')}年級）沒有對應的範本，請檢查範本的「適用年級」`);
+  }
   if (unknown.size) $('cnMsg').textContent = `提醒：範本裡有工具不認得的欄位，已保留原樣：${[...unknown].join('、')}`;
   return n;
 }
