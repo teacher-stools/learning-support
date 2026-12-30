@@ -4,9 +4,10 @@
 import base64, json, pathlib
 
 root = pathlib.Path(__file__).resolve().parent.parent
-LIST = [  # 檔案、顯示名稱、適用年級（升上的新年級）
+LIST = [  # 檔案、顯示名稱、適用年級（測驗時的年級）
     ('consent-grade2.docx', '116學年度學扶開班同意書2年級', '2'),
-    ('consent-grade3-6.docx', '116學年度學扶開班同意書36年級', '3456'),
+    ('consent-grade3-4.docx', '116學年度學扶開班同意書34年級', '34'),
+    ('consent-grade5-6.docx', '116學年度學扶開班同意書56年級', '56'),
 ]
 items = [{'id': 'builtin-' + f.split('.')[0], 'name': n, 'grades': g, 'builtin': True,
           'data': base64.b64encode((root / 'templates' / f).read_bytes()).decode()} for f, n, g in LIST]
