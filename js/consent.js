@@ -263,9 +263,9 @@ async function fillTemplate(t, list) {
     const copies = content.map(n => n.cloneNode(true));
     for (const c of copies) {
       for (const bm of [...c.getElementsByTagNameNS(W, 'bookmarkStart'), ...c.getElementsByTagNameNS(W, 'bookmarkEnd')]) bm.parentNode.removeChild(bm);
-      const vals = fieldValues(s);
+      const vals = { ...fieldValues(s), 座號: '' }; // 同意書一律不印座號
       fillFields(c, vals, unknown);
-      if (!vals['座號']) dropLabel(c, /座號\s*[:：]\s*(?=姓名|$)/); // 沒有座號就連「座號:」一起拿掉
+      dropLabel(c, /座號\s*[:：]\s*(?=姓名|$)/); // 連「座號:」一起拿掉
       body.insertBefore(c, sect);
     }
     if (i > 0) { const p = copies.find(n => n.localName === 'p') || copies[0].getElementsByTagNameNS(W, 'p')[0]; if (p) pageBreakBefore(p); }
