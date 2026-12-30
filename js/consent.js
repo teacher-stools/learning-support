@@ -46,10 +46,22 @@ function scoreCols(h) {
   return m.name >= 0 ? m : null;
 }
 $('scYear').addEventListener('change', e => { state.testYear = e.target.value.replace(/\D/g, ''); e.target.value = state.testYear; persist(false); });
-const testYear = () => +(state.testYear || $('year').value || 0);
+// 測驗學年度：有填就用；沒填就從報告推算（報告裡最小的是二年級，一年級不考）＝最大入學年度＋1
+let autoYear = 0;
+const testYear = () => +(state.testYear || autoYear || 0);
+function guessTestYear(text) {
+  let idx = -1, max = 0;
+  for (const line of text.split('\n')) {
+    const c = line.includes('\t') ? line.split('\t').map(x => x.trim()) : line.trim().split(/\s+/);
+    if (c.some(x => /姓名/.test(x))) { idx = c.findIndex(x => /入學年度|入學年/.test(x)); continue; }
+    if (idx >= 0 && /^\d{2,3}$/.test(c[idx] || '')) max = Math.max(max, +c[idx]);
+  }
+  return max ? max + 1 : 0;
+}
 $('bScore').addEventListener('click', () => readScores());
 function readScores() {
   let tested = 0, add = 0, upd = 0, passAll = 0, closed = 0, nxt = 0, map = null; const bad = [], gmap = new Map(), guess = [];
+  autoYear = state.testYear ? 0 : guessTestYear($('scPaste').value);
   for (const line of $('scPaste').value.split('\n')) {
     if (!line.trim()) continue;
     const c = line.includes('\t') ? line.split('\t').map(x => x.trim()) : line.trim().split(/\s+/);
@@ -101,7 +113,7 @@ function readScores() {
   }
   persist(); renderRoster(); renderEditor(); refresh(); renderConsent();
   $('scMsg').textContent = `讀到 ${tested} 位：新增 ${add} 位、更新 ${upd} 位` + (passAll ? `；${passAll} 位全部通過（不加入名冊）` : '') + (closed ? `；${closed} 位原本扶助中、這次全部通過 → 已結案` : '')
-    + (gmap.size ? `。年級依測驗學年度 ${testYear()} 推算：` + [...gmap].sort().map(([y, g]) => `${y} 入學→${GRADE[g - 1] || g}年級`).join('、') + '（不對請改「測驗學年度」再讀一次）' : '')
+    + (gmap.size ? `。年級依測驗學年度 ${testYear()}${autoYear ? '（依報告自動判斷：最小的入學年度是二年級）' : ''} 推算：` + [...gmap].sort().map(([y, g]) => `${y} 入學→${GRADE[g - 1] || g}年級`).join('、') + '（不對請改「測驗學年度」再讀一次）' : '')
     + (nxt ? `；已記下 ${nxt} 位的新班級，升年級時會自動換班` : '') + (guess.length ? `；姓名有缺字，已對到：${guess.join('、')}` : '')
     + (bad.length ? `；看不懂 ${bad.length} 行：${bad.slice(0, 3).join(' / ')}` : '');
   if (!bad.length) $('scPaste').value = '';
